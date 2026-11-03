@@ -55,6 +55,37 @@ test("setDiaryEntry creates and updates one entry per movie and date", () => {
   ]);
 });
 
+test("actor notes can be added, edited, and cleared", () => {
+  const graph = new Graph();
+  const actorId = graph.upsert("actor", "Al Pacino");
+
+  expect(graph.actors[actorId]?.notes).toBeUndefined();
+
+  graph.setActorNotes(actorId, "Great in Heat.\nWatch more.");
+  expect(graph.actors[actorId]?.notes).toBe("Great in Heat.\nWatch more.");
+
+  graph.setActorNotes(actorId, "Also great in The Insider.");
+  expect(graph.actors[actorId]?.notes).toBe("Also great in The Insider.");
+
+  graph.setActorNotes(actorId, "");
+  expect(graph.actors[actorId]?.notes).toBe("");
+});
+
+test("actor notes survive serialization and preserve earlier snapshots", () => {
+  const graph = new Graph();
+  const actorId = graph.upsert("actor", "Al Pacino");
+  graph.setActorNotes(actorId, "Great in Heat.\nWatch more.");
+  const snapshot = graph.clone();
+
+  const restored = new Graph({ data: JSON.parse(graph.stringify()) });
+  expect(restored.actors[actorId]?.notes).toBe("Great in Heat.\nWatch more.");
+
+  graph.setActorNotes(actorId, "Changed");
+  graph.rename("actor", actorId, "Pacino");
+  expect(snapshot.actors[actorId]?.notes).toBe("Great in Heat.\nWatch more.");
+  expect(graph.actors[actorId]?.notes).toBe("Changed");
+});
+
 test("clone returns an independent graph snapshot", () => {
   const graph = new Graph();
   const movieId = graph.upsert("movie", "Heat");

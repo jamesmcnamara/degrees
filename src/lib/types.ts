@@ -21,6 +21,10 @@ export interface Movie extends Entity {
   diary?: DiaryEntry[];
 }
 
+export interface Actor extends Entity {
+  notes?: string;
+}
+
 /** A bipartite edge: an actor appears in a movie. */
 export interface Appearance {
   movieId: Id;
@@ -30,7 +34,7 @@ export interface Appearance {
 /** The entire app state, serialised as JSON into localStorage. */
 export interface GraphData {
   movies: Record<Id, Movie>;
-  actors: Record<Id, Entity>;
+  actors: Record<Id, Actor>;
   appearances: Appearance[];
 }
 

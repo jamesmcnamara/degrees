@@ -231,6 +231,27 @@ button {
   font-size: 1.05rem;
 }
 
+.list__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.list__toggle:hover {
+  color: var(--accent);
+}
+
+.list__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .list__search {
   width: 100%;
   background: var(--surface-2);
@@ -317,6 +338,14 @@ button {
 
 .diary-editor {
   margin-top: 1.5rem;
+}
+
+.actor-notes {
+  margin-top: 1.5rem;
+}
+
+.actor-notes__input {
+  resize: vertical;
 }
 
 .diary-editor__label {

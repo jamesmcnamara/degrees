@@ -36,8 +36,8 @@ const STYLE: cytoscape.StylesheetJson = [
     style: {
       width: 1.5,
       "line-color": "#434c5e",
-      "curve-style": "bezier",
-      label: "data(label)",
+      "curve-style": "straight",
+      label: "",
       "font-size": 9,
       color: "#7b88a1",
       "text-rotation": "autorotate",
@@ -62,6 +62,7 @@ const STYLE: cytoscape.StylesheetJson = [
     style: {
       width: 4,
       "line-color": "#88c0d0",
+      label: "data(label)",
       color: "#d8dee9",
       "font-size": 11,
     },
@@ -93,6 +94,7 @@ const buildElements = (graph: Graph): ElementDefinition[] => {
 export function MovieGraph({ graph, path, onSelectMovie }: MovieGraphProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
+  const layoutRef = useRef<cytoscape.Layouts | null>(null);
 
   // Init once.
   useEffect(() => {
@@ -100,8 +102,7 @@ export function MovieGraph({ graph, path, onSelectMovie }: MovieGraphProps) {
     const cy = cytoscape({
       container: containerRef.current,
       style: STYLE,
-      elements: buildElements(graph),
-      layout: { name: "cose", animate: false, padding: 30 },
+      layout: { name: "preset" },
       minZoom: 0.2,
       maxZoom: 2.5,
     });
@@ -110,7 +111,6 @@ export function MovieGraph({ graph, path, onSelectMovie }: MovieGraphProps) {
       cy.destroy();
       cyRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Wire selection callback.
@@ -129,7 +129,23 @@ export function MovieGraph({ graph, path, onSelectMovie }: MovieGraphProps) {
     const cy = cyRef.current;
     if (!cy) return;
     cy.json({ elements: buildElements(graph) });
-    cy.layout({ name: "cose", animate: false, padding: 30 }).run();
+    const layout = cy.layout({
+      name: "cose",
+      animate: true,
+      animationThreshold: 0,
+      refresh: 5,
+      numIter: 250,
+      padding: 30,
+    });
+    layoutRef.current = layout;
+    layout.one("layoutstop", () => {
+      if (layoutRef.current === layout) layoutRef.current = null;
+    });
+    layout.run();
+    return () => {
+      layout.stop();
+      if (layoutRef.current === layout) layoutRef.current = null;
+    };
   }, [graph]);
 
   // Apply path highlight without re-laying-out.
@@ -157,13 +173,23 @@ export function MovieGraph({ graph, path, onSelectMovie }: MovieGraphProps) {
         .addClass("path-edge");
     }
 
-    if (path.movies.length > 1) {
+    if (path.movies.length <= 1) return;
+
+    const fitPath = () => {
+      if (layoutRef.current) return;
       cy.animate(
         { fit: { eles: cy.elements(".path-node"), padding: 60 } },
         { duration: 400 },
       );
-    }
-  }, [path]);
+    };
+    // Wait for node positions to settle before framing the selected path.
+    if (!layoutRef.current) fitPath();
+    cy.on("layoutstop", fitPath);
+    return () => {
+      cy.off("layoutstop", fitPath);
+      cy.stop();
+    };
+  }, [graph, path]);
 
   return <div className="graph-canvas" ref={containerRef} />;
 }

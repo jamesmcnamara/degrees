@@ -139,6 +139,22 @@ export function EntityForm({ kind, id }: EntityFormProps) {
         />
       </section>
 
+      {kind === "actor" && (
+        <label className="field actor-notes">
+          <span className="field__label">Notes</span>
+          <textarea
+            className="field__input actor-notes__input"
+            rows={5}
+            value={entityId ? (graph.actors[entityId]?.notes ?? "") : ""}
+            onChange={(event) => {
+              const actorId = ensureEntity();
+              if (actorId) store.setActorNotes(actorId, event.target.value);
+            }}
+            disabled={!name.trim()}
+          />
+        </label>
+      )}
+
       {kind === "movie" && (
         <MovieDiaryEditor
           movieId={entityId}

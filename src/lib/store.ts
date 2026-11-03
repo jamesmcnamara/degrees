@@ -58,6 +58,11 @@ export const unlinkAppearance = (movieId: Id, actorId: Id): void => {
   set(state);
 };
 
+export const setActorNotes = (actorId: Id, notes: string): void => {
+  state.setActorNotes(actorId, notes);
+  set(state);
+};
+
 export const setDiaryEntry = (
   movieId: Id,
   date: string,

@@ -2,7 +2,7 @@
 
 A mobile-first, offline-capable app for playing "six degrees of separation" with
 movies. Add movies (with their cast and viewing diary) and actors (with their
-filmography), then open the graph view to find the shortest chain of shared
+filmography and notes), then open the graph view to find the shortest chain of shared
 actors connecting any two films.
 
 Built with Bun + React 19. All data lives in `localStorage` (a single JSON
@@ -60,7 +60,9 @@ computer's LAN IP address instead of a hostname.
 - **Graph view** — [`GraphView`](src/routes/GraphView.tsx) projects the bipartite
   graph onto movies (linked when they share an actor) and renders it with
   Cytoscape ([`MovieGraph`](src/components/MovieGraph.tsx)). Pick a start and end
-  movie to highlight the shortest path and list the actor chain.
+  movie to highlight the shortest path and list the actor chain. The force
+  layout runs in small batches with a 250-iteration limit. Edges are straight,
+  with actor labels shown only along the highlighted path.
 - **Remote backup** — optional, opt-in backup of the localStorage blob to a
   private GitHub Gist ([`src/lib/gist.ts`](src/lib/gist.ts),
   [`src/lib/backup.ts`](src/lib/backup.ts)). Configure it from `/settings`

@@ -10,9 +10,9 @@ import { produce } from "immer";
 import { filter, map, not, some } from "shades";
 import { newId } from "./id";
 import type {
+  Actor,
   Appearance,
   DiaryEntry,
-  Entity,
   EntityKind,
   GraphData,
   Id,
@@ -48,7 +48,7 @@ export class Graph {
     return this._data.movies;
   }
 
-  get actors(): Readonly<Record<Id, Entity>> {
+  get actors(): Readonly<Record<Id, Actor>> {
     return this._data.actors;
   }
 
@@ -119,6 +119,15 @@ export class Graph {
   unlink(movieId: Id, actorId: Id) {
     this._data = produce(this._data, (draft) => {
       draft.appearances = filter(not({ movieId, actorId }))(draft.appearances);
+    });
+  }
+
+  setActorNotes(actorId: Id, notes: string) {
+    this._data = produce(this._data, (draft) => {
+      const actor = draft.actors[actorId];
+      if (actor) {
+        actor.notes = notes;
+      }
     });
   }
 
