@@ -14,6 +14,12 @@ import {
 import { GRAPH_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "./constants";
 import { GistError, type Gist, type GistFile, type GistService } from "./gist";
 
+const emptyGraph = '{"movies":{},"actors":{},"appearances":[]}';
+const populatedGraph =
+  '{"movies":{"m1":{"id":"m1","name":"Example"}},"actors":{},"appearances":[]}';
+const actorGraph =
+  '{"movies":{},"actors":{"a1":{"id":"a1","name":"Actor"}},"appearances":[]}';
+
 /** A minimal in-memory localStorage stand-in for tests. */
 class MemoryStorage {
   private store = new Map<string, string>();
@@ -126,7 +132,6 @@ describe("backup settings", () => {
       token: "tok",
       gistId: "gist123",
       lastBackupAt: "2026-08-01T00:00:00Z",
-      lastBackupContent: "{}",
       lastError: "Old error",
     };
     saveSettings(settings, driver);
@@ -156,7 +161,7 @@ describe("backup settings", () => {
   });
 
   test("immediate restore and backup use the newly saved configuration", async () => {
-    const remoteContent = '{"movies":{"restored":{}}}';
+    const remoteContent = populatedGraph;
     driver.gist.gists.set("new-gist", {
       id: "new-gist",
       files: {
@@ -170,7 +175,7 @@ describe("backup settings", () => {
     expect((await restoreLatestBackup(driver)).status).toBe("restored");
     expect(driver.storage.getItem(GRAPH_STORAGE_KEY)).toBe(remoteContent);
 
-    driver.storage.setItem(GRAPH_STORAGE_KEY, '{"movies":{}}');
+    driver.storage.setItem(GRAPH_STORAGE_KEY, actorGraph);
     expect((await runBackup(driver)).status).toBe("backed-up");
 
     expect(driver.gist.calls.map((call) => call.method)).toEqual([
@@ -185,7 +190,7 @@ describe("backup settings", () => {
   });
 
   test("an in-flight backup cannot update another configuration's metadata", async () => {
-    driver.storage.setItem(GRAPH_STORAGE_KEY, "{}");
+    driver.storage.setItem(GRAPH_STORAGE_KEY, populatedGraph);
     const pending = Promise.withResolvers<Gist>();
     driver.gist.getOverride = () => pending.promise;
 
@@ -197,7 +202,7 @@ describe("backup settings", () => {
       files: {
         "backup-2026-08.json": {
           filename: "backup-2026-08.json",
-          content: "{}",
+          content: populatedGraph,
         },
       },
     });
@@ -207,7 +212,7 @@ describe("backup settings", () => {
   });
 
   test("an in-flight error cannot update another configuration's metadata", async () => {
-    driver.storage.setItem(GRAPH_STORAGE_KEY, "{}");
+    driver.storage.setItem(GRAPH_STORAGE_KEY, populatedGraph);
     const pending = Promise.withResolvers<Gist>();
     driver.gist.getOverride = () => pending.promise;
 
@@ -225,13 +230,12 @@ describe("backup settings", () => {
 
   test("creates a gist from token-only settings and persists its ID", async () => {
     saveBackupConfig({ token: "tok", gistId: "" }, driver);
-    driver.storage.setItem(GRAPH_STORAGE_KEY, "{}");
+    driver.storage.setItem(GRAPH_STORAGE_KEY, populatedGraph);
     expect(await createBackupGist("tok", driver)).toBe("created-gist");
     expect(driver.gist.calls).toEqual([{ method: "create", token: "tok" }]);
     expect(loadSettings(driver)).toMatchObject({
       token: "tok",
       gistId: "created-gist",
-      lastBackupContent: "{}",
     });
     expect(isBackupConfigured(loadSettings(driver))).toBe(true);
   });
@@ -278,7 +282,7 @@ describe("runBackup", () => {
   });
 
   test("skips writing when content matches the latest backup file", async () => {
-    const content = '{"movies":{"m1":{}}}';
+    const content = populatedGraph;
     driver.storage.setItem(GRAPH_STORAGE_KEY, content);
     driver.gist.gists.set("gist123", {
       id: "gist123",
@@ -295,8 +299,8 @@ describe("runBackup", () => {
   });
 
   test("updates the current month's file in place when content changed", async () => {
-    const oldContent = '{"movies":{}}';
-    const newContent = '{"movies":{"m1":{}}}';
+    const oldContent = emptyGraph;
+    const newContent = populatedGraph;
     driver.storage.setItem(GRAPH_STORAGE_KEY, newContent);
 
     const currentMonthFile = `backup-${monthKey(new Date())}.json`;
@@ -320,8 +324,8 @@ describe("runBackup", () => {
   });
 
   test("starts a new month's file when the latest backup is from a prior month", async () => {
-    const oldContent = '{"movies":{}}';
-    const newContent = '{"movies":{"m1":{}}}';
+    const oldContent = emptyGraph;
+    const newContent = populatedGraph;
     driver.storage.setItem(GRAPH_STORAGE_KEY, newContent);
 
     const currentMonthFile = `backup-${monthKey(new Date())}.json`;
@@ -342,7 +346,7 @@ describe("runBackup", () => {
 
 describe("restoreLatestBackup", () => {
   test("overwrites local graph with the latest backup content", async () => {
-    const remoteContent = '{"movies":{"restored":{}}}';
+    const remoteContent = populatedGraph;
     driver.gist.gists.set("gist123", {
       id: "gist123",
       files: {

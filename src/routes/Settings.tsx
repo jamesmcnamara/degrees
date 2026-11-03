@@ -143,7 +143,6 @@ function SettingsPresenter({
 
   return (
     <div className="settings">
-      goddman farts
       <section className="settings__section">
         <h2>Remote backup</h2>
         <p className="muted">

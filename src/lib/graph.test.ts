@@ -43,6 +43,32 @@ test("upsertEntity de-duplicates by case-insensitive name", () => {
   expect(graph.movies[id1]?.diary).toEqual([]);
 });
 
+test("movies created from actor names can be opened and deleted by id", () => {
+  const graph = new Graph();
+  const actorId = graph.upsert("actor", "Someone From Best Planet");
+  const movieId = graph.findByName("movie", "Best Planet")!;
+
+  expect(graph.movies[movieId]?.name).toBe("Best Planet");
+  expect(graph.relatedIds("actor", actorId)).toEqual([movieId]);
+
+  graph.delete("movie", movieId);
+
+  expect(Object.values(graph.movies)).toEqual([]);
+  expect(graph.appearances).toEqual([]);
+  expect(graph.actors[actorId]).toBeDefined();
+  const restored = new Graph({ data: JSON.parse(graph.stringify()) });
+  expect(restored.findByName("movie", "Best Planet")).toBeUndefined();
+});
+
+test("actor names reuse an existing movie rather than creating another", () => {
+  const graph = new Graph();
+  const movieId = graph.upsert("movie", "Best Planet");
+  const actorId = graph.upsert("actor", "Someone from Best Planet");
+
+  expect(Object.keys(graph.movies)).toEqual([movieId]);
+  expect(graph.relatedIds("actor", actorId)).toEqual([movieId]);
+});
+
 test("setDiaryEntry creates and updates one entry per movie and date", () => {
   const graph = new Graph();
   const movieId = graph.upsert("movie", "Heat");

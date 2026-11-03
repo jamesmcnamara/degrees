@@ -75,6 +75,21 @@ export class Graph {
         draft.movies[id] = { id, name, diary: [] };
       } else {
         draft.actors[id] = { id, name };
+        // special case for actors with " from <movie>" in their name
+        const [_, movie] = name.split(/ from /i);
+        if (movie) {
+          const movieId = this.findByName("movie", movie);
+          if (movieId) {
+            draft.appearances.push({ movieId, actorId: id });
+          } else {
+            const movieId = newId();
+            draft.movies[movieId] = { id: movieId, name: movie, diary: [] };
+            draft.appearances.push({
+              movieId,
+              actorId: id,
+            });
+          }
+        }
       }
     });
     return id;

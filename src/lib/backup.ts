@@ -10,6 +10,7 @@
 
 import { get, maxBy } from "shades";
 import { GRAPH_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "./constants";
+import { Graph } from "./graph";
 import {
   type GistService,
   GistError,
@@ -26,7 +27,6 @@ export interface BackupSettings {
   token: string;
   gistId: string;
   lastBackupAt?: string;
-  lastBackupContent?: string;
   lastError?: string;
 }
 
@@ -37,7 +37,10 @@ export interface BackupDriver {
 }
 
 export const prodDriver: BackupDriver = {
-  storage: localStorage,
+  storage: {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+  },
   gist: new ProdGistService(),
   isOnline: () => navigator.onLine !== false,
 };
@@ -69,7 +72,6 @@ export function isBackupSettings(obj: unknown): obj is BackupSettings {
     typeof s.token === "string" &&
     typeof s.gistId === "string" &&
     (!s.lastBackupAt || typeof s.lastBackupAt === "string") &&
-    (!s.lastBackupContent || typeof s.lastBackupContent === "string") &&
     (!s.lastError || typeof s.lastError === "string")
   );
 }
@@ -94,9 +96,7 @@ export const saveBackupConfig = (
 
 const patchSettings = (
   expected: BackupSettings,
-  patch: Partial<
-    Pick<BackupSettings, "lastBackupAt" | "lastBackupContent" | "lastError">
-  >,
+  patch: Partial<Pick<BackupSettings, "lastBackupAt" | "lastError">>,
   driver: BackupDriver,
 ): void => {
   const current = loadSettings(driver);
@@ -218,7 +218,6 @@ export const runBackup = async (
       settings,
       {
         lastBackupAt: new Date().toISOString(),
-        lastBackupContent: content,
         lastError: undefined,
       },
       driver,
@@ -236,7 +235,7 @@ export const createBackupGist = async (
   token: string,
   driver: BackupDriver = prodDriver,
 ): Promise<string> => {
-  const content = readLocalGraphJson(driver) ?? "{}";
+  const content = readLocalGraphJson(driver) ?? new Graph().stringify();
   const filename = filenameFor(monthKey(new Date()));
   const gist = await driver.gist.create(token, "six-degrees backup", [
     { filename, content },
@@ -246,7 +245,6 @@ export const createBackupGist = async (
       token,
       gistId: gist.id,
       lastBackupAt: new Date().toISOString(),
-      lastBackupContent: content,
       lastError: undefined,
     },
     driver,
@@ -273,7 +271,6 @@ export const restoreLatestBackup = async (
     if (!latest) return { status: "no-backup" };
 
     driver.storage.setItem(GRAPH_STORAGE_KEY, latest.content);
-    patchSettings(settings, { lastBackupContent: latest.content }, driver);
     return { status: "restored" };
   } catch (err) {
     const message = err instanceof GistError ? err.message : String(err);

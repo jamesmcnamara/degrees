@@ -1,7 +1,5 @@
 /** Minimal GitHub Gist REST client used for remote backup. */
 
-import type { BackupDriver } from "./backup";
-
 const API = "https://api.github.com";
 
 export interface GistService {
@@ -69,11 +67,11 @@ export class ProdGistService implements GistService {
     // GitHub can omit/truncate `content` for larger files; fall back to `raw_url`.
     await Promise.all(
       Object.values(data.files ?? {}).map(async (file: any) => {
-        if (typeof file.content === "string") return;
+        if (typeof file.content === "string" && file.truncated !== true) return;
         if (!file.raw_url) {
           throw new GistError("Gist file content missing (no raw_url)", 500);
         }
-        const textRes = await fetch(file.raw_url, { headers: headers(token) });
+        const textRes = await fetch(file.raw_url);
         await assertOk(textRes);
         file.content = await textRes.text();
       }),

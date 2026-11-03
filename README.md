@@ -49,6 +49,8 @@ computer's LAN IP address instead of a hostname.
   `graph.test.ts`).
 - **Store** — a tiny `useSyncExternalStore` wrapper that persists to
   localStorage on every change ([`src/lib/store.ts`](src/lib/store.ts)).
+  Loading saved data repairs older title-keyed movie records so they can be
+  opened, edited, and deleted by ID without losing their diary or cast links.
 - **Forms** — movie and actor forms are the same shared
   [`EntityForm`](src/components/EntityForm.tsx), configured per kind in
   [`src/lib/entityConfig.ts`](src/lib/entityConfig.ts). Adding a related entity
@@ -74,6 +76,12 @@ computer's LAN IP address instead of a hostname.
   the newest file back down, e.g. onto a fresh device. The token is kept in
   localStorage in plaintext, which is an acceptable trade-off for a personal
   project but worth knowing.
+  Backup uploads and restores check that JSON loads as a graph with movies or
+  actors before writing, without validating individual fields. Empty or
+  unreadable backups leave existing backups and local data untouched.
+  To recover a saved revision, use **Restore from a backup file** in Settings,
+  select the JSON file, and confirm the movie and actor counts. File restores
+  stay local and do not require a GitHub token.
 
 ## Routes
 
