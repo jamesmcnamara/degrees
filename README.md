@@ -55,10 +55,14 @@ computer's LAN IP address instead of a hostname.
   [`EntityForm`](src/components/EntityForm.tsx), configured per kind in
   [`src/lib/entityConfig.ts`](src/lib/entityConfig.ts). Adding a related entity
   auto-creates its node; tapping one jumps to its form.
+  Focused text fields scroll into view without changing their internal scroll
+  position; hiding the app cancels pending focus scrolling.
 - **Autocomplete** — [`Autocomplete`](src/components/Autocomplete.tsx) reads from
   a pluggable [`SuggestionSource`](src/lib/suggestions.ts). Today it searches
-  your own data; a remote source (e.g. TMDb) can be merged in later without
-  touching the components.
+  your own data, matching names and actor notes. `defaultLocalMatchers` holds
+  typed matcher lists for actors and movies; extend those lists or pass custom
+  lists as the fourth argument to `localSource`. A remote source (e.g. TMDb)
+  can be merged in later without touching the components.
 - **Graph view** — [`GraphView`](src/routes/GraphView.tsx) projects the bipartite
   graph onto movies (linked when they share an actor) and renders it with
   Cytoscape ([`MovieGraph`](src/components/MovieGraph.tsx)). Pick a start and end

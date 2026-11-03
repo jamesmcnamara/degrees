@@ -7,7 +7,7 @@
  * `mergeSources` without touching the components.
  */
 
-import type { EntityKind, Id } from "./types";
+import type { Actor, Entity, EntityKind, Id, Movie } from "./types";
 import type { Graph } from "./graph";
 
 export interface Suggestion {
@@ -80,23 +80,55 @@ export const matchesSuggestionQuery = (
   );
 };
 
-/** Search the local graph for entities of `kind`, excluding some ids. */
+export type SuggestionMatcher<T extends Entity> = (
+  query: string,
+  entity: T,
+) => boolean;
+
+export interface LocalSuggestionMatchers {
+  actor: readonly SuggestionMatcher<Actor>[];
+  movie: readonly SuggestionMatcher<Movie>[];
+}
+
+export const defaultLocalMatchers: LocalSuggestionMatchers = {
+  actor: [
+    (query, actor) => matchesSuggestionQuery(query, actor.notes ?? ""),
+  ],
+  movie: [],
+};
+
+const searchEntities = <T extends Entity>(
+  collection: Readonly<Record<Id, T>>,
+  query: string,
+  exclude: Set<Id>,
+  matchers: readonly SuggestionMatcher<T>[],
+): Suggestion[] => {
+  const hasQuery = query.trim().length > 0;
+  return Object.values(collection)
+    .filter((entity) => !exclude.has(entity.id))
+    .filter(
+      (entity) =>
+        !hasQuery ||
+        matchesSuggestionQuery(query, entity.name) ||
+        matchers.some((matches) => matches(query, entity)),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, 8)
+    .map((entity) => ({ id: entity.id, label: entity.name }));
+};
+
+/** Search names and kind-specific matchers, excluding some ids. */
 export const localSource =
   (
     data: Graph,
     kind: EntityKind,
     exclude: Set<Id> = new Set(),
+    matchers: LocalSuggestionMatchers = defaultLocalMatchers,
   ): SuggestionSource =>
-  (query) => {
-    const collection = kind === "movie" ? data.movies : data.actors;
-    const hasQuery = query.trim().length > 0;
-    return Object.values(collection)
-      .filter((e) => !exclude.has(e.id))
-      .filter((e) => !hasQuery || matchesSuggestionQuery(query, e.name))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .slice(0, 8)
-      .map((e) => ({ id: e.id, label: e.name }));
-  };
+  (query) =>
+    kind === "movie"
+      ? searchEntities(data.movies, query, exclude, matchers.movie)
+      : searchEntities(data.actors, query, exclude, matchers.actor);
 
 /** Run several sources and concatenate their results, de-duplicating by id. */
 export const mergeSources =
