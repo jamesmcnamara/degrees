@@ -64,6 +64,12 @@ export class Graph {
     ).find((e) => e.name.toLowerCase() === target)?.id;
   }
 
+  findById(kind: "movie", id: Id): Movie | undefined;
+  findById(kind: "actor", id: Id): Actor | undefined;
+  findById(kind: EntityKind, id: Id): Movie | Actor | undefined {
+    return kind === "movie" ? this._data.movies[id] : this._data.actors[id];
+  }
+
   upsert(kind: EntityKind, rawName: string): Id {
     const name = rawName.trim();
     const existing = this.findByName(kind, name);

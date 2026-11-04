@@ -3,8 +3,9 @@
 import { ENTITY_CONFIG } from "@/lib/entityConfig";
 import * as store from "@/lib/store";
 import { useGraph } from "@/lib/store";
-import type { EntityKind } from "@/lib/types";
+import type { EntityKind, Id } from "@/lib/types";
 import { useState } from "react";
+import { filter } from "shades";
 import { Link, useLocation } from "wouter";
 
 export function Home() {
@@ -16,6 +17,13 @@ export function Home() {
     normalize(a.name).localeCompare(normalize(b.name)),
   );
 
+  // creates a predicate which, given an Id, returns whether it has no related members
+  const isAnEmpty = (kind: EntityKind) => (id: Id) => {
+    const isEmpty = data.relatedIds(kind, id).length === 0;
+    if (kind === "actor") return isEmpty;
+    return isEmpty && data.findById("movie", id)?.diary?.length === 0;
+  };
+
   return (
     <div className="home">
       <Link href="/graph" className="cta">
@@ -24,6 +32,15 @@ export function Home() {
 
       <EntityList kind="movie" entities={movies} />
       <EntityList kind="actor" entities={actors} />
+      <h1>Graveyard</h1>
+      <EntityList
+        kind="movie"
+        entities={filter({ id: isAnEmpty("movie") })(movies)}
+      />
+      <EntityList
+        kind="actor"
+        entities={filter({ id: isAnEmpty("actor") })(actors)}
+      />
     </div>
   );
 }
