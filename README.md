@@ -131,6 +131,7 @@ Browser Back and closing the app are not intercepted.
 
 - `/` — home: movie & actor lists, add buttons
 - `/movie/:id`, `/movie/new` — movie form
+- `/open/movie?title=<URL-encoded title>` — cross-app movie link
 - `/actor/:id`, `/actor/new` — actor form
 - `/diary` — all movie diary entries, newest first
 - `/graph` — the connection game
@@ -138,3 +139,25 @@ Browser Back and closing the app are not intercepted.
 - `/game/build` — two-panel connection building
 - `/game/graph` — current game graph and highlighted route
 - `/settings` — configure remote Gist backup, trigger manual backup/restore
+
+### Cross-app movie links
+
+Shortlist (or another app) can link to the deployed Six Degrees HTTPS origin
+at `/open/movie?title=...`. Build the query with `URLSearchParams({ title })`
+so characters such as `&`, `+`, `#`, and `%` are encoded correctly.
+For example: `https://<six-degrees-host>/open/movie?title=Alien`.
+
+The title is matched against this device's local movies using
+`Graph.findByName("movie", title)` (case-insensitive, ignoring surrounding
+whitespace). A match replaces the link route with `/movie/:id`; otherwise it
+opens `/movie/new?title=...` with the trimmed title prefilled. Missing or blank
+titles show an error without changing data.
+
+Landing, focusing, or blurring an unchanged prefilled title does not save it.
+Editing the title and leaving the field, adding cast, or writing a diary entry
+saves through the existing form behavior. The app's Back button on a movie-link
+landing returns to Home, including after saving, rather than reopening the
+redirect or leaving the app. Other in-app navigation retains normal Back behavior.
+Links work offline after the app shell has been cached, using only local data;
+first-ever visits still need a connection. Installed-PWA link handoff depends
+on the browser and OS and needs testing on the target phone.
