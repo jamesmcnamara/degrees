@@ -20,9 +20,10 @@ interface EntityFormProps {
   kind: EntityKind;
   /** Existing entity id, or "new" to create one. */
   id: Id | "new";
+  initialName?: string;
 }
 
-export function EntityForm({ kind, id }: EntityFormProps) {
+export function EntityForm({ kind, id, initialName = "" }: EntityFormProps) {
   const graph = useGraph();
   const [, navigate] = useLocation();
   const config = ENTITY_CONFIG[kind];
@@ -34,7 +35,7 @@ export function EntityForm({ kind, id }: EntityFormProps) {
 
   // The entity is created lazily on first link / first save.
   const [entityId, setEntityId] = useState<Id | null>(id === "new" ? null : id);
-  const [name, setName] = useState(entity?.name ?? "");
+  const [name, setName] = useState(entity?.name ?? initialName);
 
   // Exclude (actors|movies) already linked to this (movie|actor) from autocomplete
   const featured = entityId ? graph.relatedIds(kind, entityId) : [];
@@ -57,12 +58,14 @@ export function EntityForm({ kind, id }: EntityFormProps) {
     if (!trimmed) return null;
     const created = store.upsertEntity(kind, trimmed);
     setEntityId(created);
-    navigate(config.path(created), { replace: true });
+    navigate(config.path(created), { replace: true, state: history.state });
     return created;
   };
 
   const onNameBlur = () => {
-    if (name.trim()) ensureEntity();
+    if (name.trim() && (entityId || name.trim() !== initialName.trim())) {
+      ensureEntity();
+    }
   };
 
   const addRelated = (suggestion: Suggestion) => {

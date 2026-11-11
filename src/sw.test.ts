@@ -80,3 +80,13 @@ test("offline navigation still falls back to the cached shell", async () => {
     "cached shell",
   );
 });
+
+test("offline movie links and resolved routes use the cached shell", async () => {
+  for (const path of [
+    "/open/movie?title=Alien%20%26%20Aliens",
+    "/movie/new?title=Alien%20%26%20Aliens",
+    "/movie/local-id",
+  ]) {
+    expect((await requestAsset(path, false, "navigate")).body).toBe("cached shell");
+  }
+});

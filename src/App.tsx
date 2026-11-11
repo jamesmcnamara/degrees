@@ -1,9 +1,11 @@
-import { Link, Route, Switch, useLocation } from "wouter";
+import { Link, Route, Switch, useLocation, useSearch } from "wouter";
+import { useHistoryState } from "wouter/use-browser-location";
 import { useEffect } from "react";
 import { Home } from "./routes/Home";
 import { GraphView } from "./routes/GraphView";
 import { Diary } from "./routes/Diary";
 import { Settings } from "./routes/Settings";
+import { OpenMovie } from "./routes/OpenMovie";
 import { EntityForm } from "./components/EntityForm";
 import { ENTITY_CONFIG } from "./lib/entityConfig";
 import * as store from "./lib/store";
@@ -25,10 +27,9 @@ export function App() {
           <Route path="/diary" component={Diary} />
           <Route path="/graph" component={GraphView} />
           <Route path="/settings" component={Settings} />
+          <Route path="/open/movie" component={OpenMovie} />
           <Route path="/movie/:id">
-            {(p) => (
-              <EntityForm key={`movie:${p.id}`} kind="movie" id={p.id!} />
-            )}
+            {(p) => <MovieForm id={p.id!} />}
           </Route>
           <Route path="/actor/:id">
             {(p) => (
@@ -44,8 +45,24 @@ export function App() {
   );
 }
 
+function MovieForm({ id }: { id: Id }) {
+  const search = useSearch();
+  const initialName = id === "new"
+    ? new URLSearchParams(search).get("title")?.trim() ?? ""
+    : "";
+  return (
+    <EntityForm
+      key={`movie:${id}:${initialName}`}
+      kind="movie"
+      id={id}
+      initialName={initialName}
+    />
+  );
+}
+
 function Header() {
   const [location, navigate] = useLocation();
+  const historyState = useHistoryState<{ movieLink?: boolean } | null>();
   const title = titleFor(location);
   const atRoot = location === "/";
   const entityRoute = entityRouteFor(location);
@@ -66,7 +83,13 @@ function Header() {
         <button
           type="button"
           className="appbar__back"
-          onClick={() => history.back()}
+          onClick={() => {
+            if (historyState?.movieLink || history.length <= 1) {
+              navigate("/", { replace: true });
+            } else {
+              history.back();
+            }
+          }}
           aria-label="Back"
         >
           ‹ <span>{title}</span>
@@ -157,6 +180,7 @@ const titleFor = (location: string): string => {
   if (location === "/graph") return "Connection";
   if (location === "/diary") return "Diary";
   if (location === "/settings") return "Settings";
+  if (location === "/open/movie") return "Open movie";
   for (const kind of ["movie", "actor"] as EntityKind[]) {
     if (location.startsWith(`/${kind}/`)) {
       const id = location.split("/")[2];
