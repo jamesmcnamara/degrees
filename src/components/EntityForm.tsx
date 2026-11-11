@@ -5,7 +5,7 @@
  * tapping one navigates to its form.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Autocomplete } from "./Autocomplete";
 import { MovieDiaryEditor } from "./MovieDiaryEditor";
@@ -15,6 +15,7 @@ import { ENTITY_CONFIG } from "@/lib/entityConfig";
 import { localSource, type Suggestion } from "@/lib/suggestions";
 import * as store from "@/lib/store";
 import { useGraph } from "@/lib/store";
+import type { Graph } from "@/lib/graph";
 
 interface EntityFormProps {
   kind: EntityKind;
@@ -35,15 +36,6 @@ export function EntityForm({ kind, id }: EntityFormProps) {
   // The entity is created lazily on first link / first save.
   const [entityId, setEntityId] = useState<Id | null>(id === "new" ? null : id);
   const [name, setName] = useState(entity?.name ?? "");
-
-  // Exclude (actors|movies) already linked to this (movie|actor) from autocomplete
-  const featured = entityId ? graph.relatedIds(kind, entityId) : [];
-  const excluded = useMemo(() => new Set(featured), [featured.join(",")]);
-
-  const source = useMemo(
-    () => localSource(graph, related, excluded),
-    [graph, related, excluded],
-  );
 
   // Get or create this entities Id
   const ensureEntity = (): Id | null => {
@@ -81,64 +73,18 @@ export function EntityForm({ kind, id }: EntityFormProps) {
   };
 
   return (
-    <div className="form">
-      <label className="field">
-        <span className="field__label">{config.nameLabel}</span>
-        <input
-          className="field__input"
-          value={name}
-          placeholder={config.nameLabel}
-          aria-label={config.nameLabel}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={onNameBlur}
-          autoCapitalize="words"
-          autoFocus={id === "new"}
-        />
-      </label>
-
-      <section className="related">
-        <h2 className="related__heading">{config.relatedHeading}</h2>
-
-        {featured.length > 0 ? (
-          <ul className="chips">
-            {featured.map((relatedId) => {
-              const relatedEntity =
-                related === "movie"
-                  ? graph.movies[relatedId]
-                  : graph.actors[relatedId];
-              if (!relatedEntity) return null;
-              return (
-                <li key={relatedId} className="chip">
-                  <button
-                    type="button"
-                    className="chip__label"
-                    onClick={() => navigate(relatedConfig.path(relatedId))}
-                  >
-                    {relatedEntity.name}
-                  </button>
-                  <button
-                    type="button"
-                    className="chip__remove"
-                    aria-label={`Remove ${relatedEntity.name}`}
-                    onClick={() => removeRelated(relatedId)}
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="muted">Nothing here yet.</p>
-        )}
-
-        <Autocomplete
-          source={source}
-          onPick={addRelated}
-          placeholder={config.addRelatedPlaceholder}
-        />
-      </section>
-
+    <EntityFields
+      graph={graph}
+      kind={kind}
+      id={entityId}
+      name={name}
+      onNameChange={setName}
+      onNameBlur={onNameBlur}
+      onAdd={addRelated}
+      onRemove={removeRelated}
+      onNavigate={(id) => navigate(relatedConfig.path(id))}
+      autoFocus={id === "new"}
+    >
       {kind === "actor" && (
         <label className="field actor-notes">
           <span className="field__label">Notes</span>
@@ -162,6 +108,117 @@ export function EntityForm({ kind, id }: EntityFormProps) {
           ensureMovie={ensureEntity}
         />
       )}
+    </EntityFields>
+  );
+}
+
+interface EntityFieldsProps {
+  graph: Graph;
+  kind: EntityKind;
+  id: Id | null;
+  name: string;
+  onNameChange(name: string): void;
+  onNameBlur(): void;
+  onAdd(suggestion: Suggestion): void | boolean;
+  onRemove(id: Id): void;
+  onNavigate(id: Id): void;
+  autoFocus?: boolean;
+  searchNotes?: boolean;
+  children?: ReactNode;
+}
+
+export function EntityFields({
+  graph,
+  kind,
+  id,
+  name,
+  onNameChange,
+  onNameBlur,
+  onAdd,
+  onRemove,
+  onNavigate,
+  autoFocus,
+  searchNotes = true,
+  children,
+}: EntityFieldsProps) {
+  const config = ENTITY_CONFIG[kind];
+  const related = otherKind(kind);
+  const featured = id ? graph.relatedIds(kind, id) : [];
+  const excluded = useMemo(() => new Set(featured), [featured.join(",")]);
+  const source = useMemo(
+    () =>
+      localSource(
+        graph,
+        related,
+        excluded,
+        searchNotes ? undefined : { actor: [], movie: [] },
+      ),
+    [graph, related, excluded, searchNotes],
+  );
+
+  return (
+    <div className="form">
+      <label className="field">
+        <span className="field__label">{config.nameLabel}</span>
+        <input
+          className="field__input"
+          value={name}
+          placeholder={config.nameLabel}
+          aria-label={config.nameLabel}
+          onChange={(e) => onNameChange(e.target.value)}
+          onBlur={onNameBlur}
+          autoCapitalize="words"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+        />
+      </label>
+
+      <section className="related">
+        <h2 className="related__heading">{config.relatedHeading}</h2>
+
+        {featured.length > 0 ? (
+          <ul className="chips">
+            {featured.map((relatedId) => {
+              const relatedEntity =
+                related === "movie"
+                  ? graph.movies[relatedId]
+                  : graph.actors[relatedId];
+              if (!relatedEntity) return null;
+              return (
+                <li key={relatedId} className="chip">
+                  <button
+                    type="button"
+                    className="chip__label"
+                    onClick={() => onNavigate(relatedId)}
+                  >
+                    {relatedEntity.name}
+                  </button>
+                  <button
+                    type="button"
+                    className="chip__remove"
+                    aria-label={`Remove ${relatedEntity.name}`}
+                    onClick={() => onRemove(relatedId)}
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="muted">Nothing here yet.</p>
+        )}
+
+        <Autocomplete
+          source={source}
+          onPick={onAdd}
+          placeholder={config.addRelatedPlaceholder}
+        />
+      </section>
+
+      {children}
     </div>
   );
 }

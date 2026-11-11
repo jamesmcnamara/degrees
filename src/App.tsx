@@ -4,6 +4,7 @@ import { Home } from "./routes/Home";
 import { GraphView } from "./routes/GraphView";
 import { Diary } from "./routes/Diary";
 import { Settings } from "./routes/Settings";
+import { GameRoute } from "./routes/Game";
 import { EntityForm } from "./components/EntityForm";
 import { ENTITY_CONFIG } from "./lib/entityConfig";
 import * as store from "./lib/store";
@@ -13,11 +14,14 @@ import type { EntityKind, Id } from "./lib/types";
 import "./index.css";
 
 export function App() {
+  const [location] = useLocation();
   useEffect(startAutoBackup, []);
   useScrollToTopOnFocus();
 
   return (
-    <div className="shell">
+    <div
+      className={`shell${location.startsWith("/game") ? " shell--game" : ""}`}
+    >
       <Header />
       <main className="content">
         <Switch>
@@ -25,6 +29,7 @@ export function App() {
           <Route path="/diary" component={Diary} />
           <Route path="/graph" component={GraphView} />
           <Route path="/settings" component={Settings} />
+          <Route path="/game/:view?" component={GameRoute} />
           <Route path="/movie/:id">
             {(p) => (
               <EntityForm key={`movie:${p.id}`} kind="movie" id={p.id!} />
@@ -46,6 +51,7 @@ export function App() {
 
 function Header() {
   const [location, navigate] = useLocation();
+  if (location.startsWith("/game")) return null;
   const title = titleFor(location);
   const atRoot = location === "/";
   const entityRoute = entityRouteFor(location);

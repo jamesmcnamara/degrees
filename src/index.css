@@ -563,11 +563,331 @@ button {
 
 .graph-canvas {
   width: 100%;
-  height: min(60vh, 460px);
+  height: clamp(20rem, 62dvh, 42rem);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   touch-action: none;
+}
+
+.entity-graph {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.graph-tools,
+.graph-tools__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.graph-tools {
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.graph-tools .btn {
+  min-height: 44px;
+}
+
+.graph-node-list summary {
+  padding: 0.75rem 0;
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.graph-node-list h3 {
+  font-size: 1rem;
+}
+
+.graph-node-list .chip__label {
+  overflow-wrap: anywhere;
+}
+
+/* --- build a connection ------------------------------------------------ */
+
+.shell--game {
+  max-width: 1120px;
+}
+
+.home-game {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-bottom: 1.75rem;
+}
+
+.home-game span {
+  font-size: 0.9rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.game [hidden] {
+  display: none !important;
+}
+
+.gamebar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: -1rem -1rem 1.75rem;
+  padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 0.75rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.gamebar .appbar__menu-toggle {
+  width: 44px;
+  height: 44px;
+}
+
+.game-tabs {
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.game-tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 600;
+}
+
+.game-tabs button[aria-current] {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.game-starter {
+  max-width: 34rem;
+  margin: 2rem auto;
+}
+
+.game-starter h1,
+.game-result h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.game-starter form {
+  margin-top: 2rem;
+}
+
+.game-primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+
+.game-starter .game-primary,
+.game-resume {
+  width: 100%;
+}
+
+.game-resume {
+  margin-top: 1rem;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+
+.game-starter__note {
+  font-size: 0.9rem;
+  margin-top: 1.5rem;
+}
+
+.game-panels {
+  display: grid;
+  gap: 2rem;
+}
+
+.game-panel {
+  min-width: 0;
+  scroll-margin-top: calc(env(safe-area-inset-top) + 9rem);
+}
+
+.game-panel__header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.game-panel__header > span {
+  color: var(--muted);
+}
+
+.game-panel__back {
+  flex-basis: 100%;
+}
+
+.game-panel__header button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 0.5rem 0;
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.game .chip {
+  max-width: 100%;
+}
+
+.game .chip__label {
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+
+.game-hints {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.game-hints summary {
+  padding: 0.85rem 0;
+  color: var(--accent-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-hints p {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.game-hints ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.game-hints button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.game-map {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.game-result p {
+  margin: 0.5rem 0;
+}
+
+.game-error {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  color: var(--text);
+}
+
+.game-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.game-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.game-dialog h2 {
+  margin: 0 0 0.75rem;
+}
+
+.discovery-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.discovery-list label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.discovery-list input {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+}
+
+.discovery-list small {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.game-dialog__actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.game :is(button, summary, a):focus-visible,
+.game-dialog :is(button, input):focus-visible,
+.entity-graph :is(button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.game button:not(:disabled):hover,
+.entity-graph button:not(:disabled):hover {
+  filter: brightness(1.15);
+}
+
+.game button:disabled,
+.game-dialog button:disabled,
+.entity-graph button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (min-width: 42rem) {
+  .game-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .exclusions {

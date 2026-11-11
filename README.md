@@ -5,9 +5,9 @@ movies. Add movies (with their cast and viewing diary) and actors (with their
 filmography and notes), then open the graph view to find the shortest chain of shared
 actors connecting any two films.
 
-Built with Bun + React 19. All data lives in `localStorage` (a single JSON
-blob), and a service worker caches the app shell so it works fully offline as an
-installable PWA.
+Built with Bun + React 19. Library and game data live in `localStorage` as
+separate JSON records, and a service worker caches the app shell so it works
+fully offline as an installable PWA.
 
 ## Getting started
 
@@ -55,6 +55,7 @@ computer's LAN IP address instead of a hostname.
   [`EntityForm`](src/components/EntityForm.tsx), configured per kind in
   [`src/lib/entityConfig.ts`](src/lib/entityConfig.ts). Adding a related entity
   auto-creates its node; tapping one jumps to its form.
+  The build game reuses the same fields, without diary or actor notes.
   Focused text fields scroll into view without changing their internal scroll
   position; hiding the app cancels pending focus scrolling.
 - **Autocomplete** — [`Autocomplete`](src/components/Autocomplete.tsx) reads from
@@ -63,12 +64,16 @@ computer's LAN IP address instead of a hostname.
   typed matcher lists for actors and movies; extend those lists or pass custom
   lists as the fourth argument to `localSource`. A remote source (e.g. TMDb)
   can be merged in later without touching the components.
-- **Graph view** — [`GraphView`](src/routes/GraphView.tsx) projects the bipartite
-  graph onto movies (linked when they share an actor) and renders it with
-  Cytoscape ([`MovieGraph`](src/components/MovieGraph.tsx)). Pick a start and end
-  movie to highlight the shortest path and list the actor chain. The force
-  layout runs in small batches with a 250-iteration limit. Edges are straight,
-  with actor labels shown only along the highlighted path.
+- **Graph view** — [`GraphView`](src/routes/GraphView.tsx) and the build game use
+  the same Cytoscape renderer ([`EntityGraph`](src/components/EntityGraph.tsx)).
+  Movies are rectangles, actors are ovals, and appearances join them. Pick a
+  start and end movie to highlight the shortest path and list the actor chain.
+  Both views share the same connection summary and movie/actor chain styling.
+  Degrees count connecting actors, not every rendered edge. Fit all/route
+  controls and a keyboard-accessible entry list provide alternate navigation.
+  The bounded force layout runs when graph data changes, not when selecting
+  endpoints. The existing finder still supports temporarily excluding entries
+  from a route without modifying the library.
 - **Remote backup** — optional, opt-in backup of the localStorage blob to a
   private GitHub Gist ([`src/lib/gist.ts`](src/lib/gist.ts),
   [`src/lib/backup.ts`](src/lib/backup.ts)). Configure it from `/settings`
@@ -87,6 +92,41 @@ computer's LAN IP address instead of a hostname.
   select the JSON file, and confirm the movie and actor counts. File restores
   stay local and do not require a GitHub token.
 
+## Build a connection
+
+Choose **Build a connection** on Home and enter two different films. The game
+starts with just those movies. Work from either end using two forms, stacked on
+a narrow screen and side by side when there is room. Adding a connection stays
+on the current form; tap a related entry to follow it.
+Each panel has its own **Back to…** button to retrace the cards you visited,
+including jumps from the graph. These navigation stacks are saved with the
+game; the starting-film shortcut remains available too.
+
+Play is trust-based: enter any actor or movie without online fact checking.
+Names match within their kind, ignoring case and surrounding spaces. Correcting
+a name to an existing entry merges their connections; removing a connection
+retains the detached entries. The actor-name shortcut "someone from Titanic"
+also creates and links Titanic.
+
+Normal autocomplete searches only the game. If the library knows the current
+entry by name, an optional hint disclosure reveals its unused connections.
+Clicking a hint adds that connection, not its entire library neighborhood.
+
+**Build / Graph** switches views without losing your place. Graph clicks open
+the side connected to that node while the starting films are disconnected;
+after they connect, clicks open the left/top form. Detached nodes also open
+there. Any path counts as a win: the first connection opens the highlighted
+graph with confetti (unless reduced motion is enabled). Keep playing afterward;
+later paths update without interrupting you.
+
+One game is autosaved under a separate localStorage key and can be resumed from
+Home, including offline. Game progress itself is not included in remote backups.
+**Save discoveries** lets you select individual new actor/movie connections or
+save all of them to the main library. It preserves existing notes and diaries.
+Leave/New game actions include this review; skipping discovery saving does not
+discard the resumable game when leaving. Replacing a game requires confirmation.
+Browser Back and closing the app are not intercepted.
+
 ## Routes
 
 - `/` — home: movie & actor lists, add buttons
@@ -94,4 +134,7 @@ computer's LAN IP address instead of a hostname.
 - `/actor/:id`, `/actor/new` — actor form
 - `/diary` — all movie diary entries, newest first
 - `/graph` — the connection game
+- `/game` — choose two films or replace/resume a saved build game
+- `/game/build` — two-panel connection building
+- `/game/graph` — current game graph and highlighted route
 - `/settings` — configure remote Gist backup, trigger manual backup/restore

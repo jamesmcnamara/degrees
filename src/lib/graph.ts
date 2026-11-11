@@ -2,8 +2,7 @@
  * Pure, immutable operations over `GraphData`.
  *
  * The data is a bipartite graph (movies <-> actors joined by appearances).
- * The "game" view projects it onto movies-only, where two movies are linked
- * when they share an actor.
+ * Pathfinding walks from movie to movie through their shared actors.
  */
 
 import { produce } from "immer";
@@ -58,10 +57,10 @@ export class Graph {
 
   findByName(kind: EntityKind, name?: string): Id | undefined {
     if (!name) return undefined;
-    const target = name.trim().toLowerCase();
+    const target = normalizeName(name);
     return Object.values(
       kind === "movie" ? this._data.movies : this._data.actors,
-    ).find((e) => e.name.toLowerCase() === target)?.id;
+    ).find((e) => normalizeName(e.name) === target)?.id;
   }
 
   findById(kind: "movie", id: Id): Movie | undefined;
@@ -70,7 +69,11 @@ export class Graph {
     return kind === "movie" ? this._data.movies[id] : this._data.actors[id];
   }
 
-  upsert(kind: EntityKind, rawName: string): Id {
+  upsert(
+    kind: EntityKind,
+    rawName: string,
+    { inferAppearance = true } = {},
+  ): Id {
     const name = rawName.trim();
     const existing = this.findByName(kind, name);
     if (existing) return existing;
@@ -83,7 +86,7 @@ export class Graph {
         draft.actors[id] = { id, name };
         // special case for actors with " from <movie>" in their name
         const [_, movie] = name.split(/ from /i);
-        if (movie) {
+        if (movie && inferAppearance) {
           const movieId = this.findByName("movie", movie);
           if (movieId) {
             draft.appearances.push({ movieId, actorId: id });
@@ -239,6 +242,10 @@ export class Graph {
   stringify() {
     return JSON.stringify(this._data);
   }
+
+  toJSON(): GraphData {
+    return this._data;
+  }
 }
 
 const normalizeDiary = (diary: DiaryEntry[] | undefined): DiaryEntry[] =>
@@ -249,7 +256,7 @@ const normalizeDiary = (diary: DiaryEntry[] | undefined): DiaryEntry[] =>
       )
     : [];
 
-const normalize = (s: string): string => s.toLowerCase().trim();
+export const normalizeName = (s: string): string => s.trim().toLowerCase();
 
 // ---------------------------------------------------------------------------
 // Movie projection + pathfinding

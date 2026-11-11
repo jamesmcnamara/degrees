@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { EntityKind, Id } from "./types";
 import { load, save } from "./storage";
 import { Graph } from "./graph";
+import { importDiscoveries, type Discovery } from "./game";
 
 let state: Graph = load();
 const listeners = new Set<() => void>();
@@ -56,6 +57,13 @@ export const linkAppearance = (movieId: Id, actorId: Id): void => {
 export const unlinkAppearance = (movieId: Id, actorId: Id): void => {
   state.unlink(movieId, actorId);
   set(state);
+};
+
+export const saveDiscoveries = (selected: Discovery[]): void => {
+  const next = importDiscoveries(state, selected);
+  save(next);
+  state = next;
+  listeners.forEach((listener) => listener());
 };
 
 export const setActorNotes = (actorId: Id, notes: string): void => {

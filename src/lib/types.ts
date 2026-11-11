@@ -5,6 +5,13 @@ export type Id = string;
 /** The two kinds of node in the bipartite graph. */
 export type EntityKind = "movie" | "actor";
 
+export interface EntityRef {
+  kind: EntityKind;
+  id: Id;
+}
+
+export const entityKey = ({ kind, id }: EntityRef) => `${kind}:${id}`;
+
 /** A node. Movies and actors share the same shape; `name` is the display string. */
 export interface Entity {
   id: Id;
@@ -31,7 +38,7 @@ export interface Appearance {
   actorId: Id;
 }
 
-/** The entire app state, serialised as JSON into localStorage. */
+/** A library or game graph, serialised as JSON into localStorage. */
 export interface GraphData {
   movies: Record<Id, Movie>;
   actors: Record<Id, Actor>;

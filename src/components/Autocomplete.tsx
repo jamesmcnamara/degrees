@@ -10,7 +10,7 @@ import type { Suggestion, SuggestionSource } from "@/lib/suggestions";
 
 interface AutocompleteProps {
   source: SuggestionSource;
-  onPick: (suggestion: Suggestion) => void;
+  onPick: (suggestion: Suggestion) => void | boolean;
   placeholder?: string;
 }
 
@@ -56,7 +56,7 @@ export function Autocomplete({
     trimmed && !exactExists ? [...items, { label: trimmed }] : items;
 
   const pick = (suggestion: Suggestion) => {
-    onPick(suggestion);
+    if (onPick(suggestion) === false) return;
     setQuery("");
     setOpen(false);
   };
@@ -74,6 +74,23 @@ export function Autocomplete({
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setOpen(false);
+            return;
+          }
+          if (
+            open &&
+            options.length &&
+            (e.key === "ArrowDown" || e.key === "ArrowUp")
+          ) {
+            e.preventDefault();
+            setActive(
+              (index) =>
+                (index + (e.key === "ArrowDown" ? 1 : -1) + options.length) %
+                options.length,
+            );
+            return;
+          }
           if (
             e.key !== "Enter" ||
             e.nativeEvent.isComposing ||
@@ -88,6 +105,8 @@ export function Autocomplete({
           if (suggestion) pick(suggestion);
         }}
         autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
         autoCapitalize="words"
         enterKeyHint="enter"
       />

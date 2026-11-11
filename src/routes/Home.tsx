@@ -7,9 +7,12 @@ import type { EntityKind, Id } from "@/lib/types";
 import { useState } from "react";
 import { filter } from "shades";
 import { Link, useLocation } from "wouter";
+import { gameTitle } from "@/lib/game";
+import { useGame } from "@/lib/gameStore";
 
 export function Home() {
   const data = useGraph();
+  const { game, error: gameError } = useGame();
   const movies = Object.values(data.movies).sort((a, b) =>
     normalize(a.name).localeCompare(normalize(b.name)),
   );
@@ -28,6 +31,21 @@ export function Home() {
     <div className="home">
       <Link href="/graph" className="cta">
         🎬 Find a connection
+      </Link>
+      <Link
+        href={game ? `/game/${game.view}` : "/game"}
+        className="btn home-game"
+      >
+        {game
+          ? "Resume game"
+          : gameError
+            ? "Recover game"
+            : "Build a connection"}
+        <span className="muted">
+          {game
+            ? gameTitle(game)
+            : "Start with two films and make your own connections"}
+        </span>
       </Link>
 
       <EntityList kind="movie" entities={movies} />
