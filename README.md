@@ -51,6 +51,10 @@ computer's LAN IP address instead of a hostname.
   localStorage on every change ([`src/lib/store.ts`](src/lib/store.ts)).
   Loading saved data repairs older title-keyed movie records so they can be
   opened, edited, and deleted by ID without losing their diary or cast links.
+- **Home lists** — movies, actors, and Graveyard entries render in batches of
+  50. "Show more" reveals the next batch; search always covers the full local
+  collection and resets the batch size. Sorting and Graveyard membership are
+  recalculated only when the library snapshot changes.
 - **Forms** — movie and actor forms are the same shared
   [`EntityForm`](src/components/EntityForm.tsx), configured per kind in
   [`src/lib/entityConfig.ts`](src/lib/entityConfig.ts). Adding a related entity

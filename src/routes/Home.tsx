@@ -3,29 +3,37 @@
 import { ENTITY_CONFIG } from "@/lib/entityConfig";
 import * as store from "@/lib/store";
 import { useGraph } from "@/lib/store";
-import type { EntityKind, Id } from "@/lib/types";
-import { useState } from "react";
-import { filter } from "shades";
+import type { EntityKind } from "@/lib/types";
+import { useId, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { gameTitle } from "@/lib/game";
 import { useGame } from "@/lib/gameStore";
 
+const PAGE_SIZE = 50;
+
 export function Home() {
   const data = useGraph();
   const { game, error: gameError } = useGame();
-  const movies = Object.values(data.movies).sort((a, b) =>
-    normalize(a.name).localeCompare(normalize(b.name)),
-  );
-  const actors = Object.values(data.actors).sort((a, b) =>
-    normalize(a.name).localeCompare(normalize(b.name)),
-  );
-
-  // creates a predicate which, given an Id, returns whether it has no related members
-  const isAnEmpty = (kind: EntityKind) => (id: Id) => {
-    const isEmpty = data.relatedIds(kind, id).length === 0;
-    if (kind === "actor") return isEmpty;
-    return isEmpty && data.findById("movie", id)?.diary?.length === 0;
-  };
+  const { movies, actors, emptyMovies, emptyActors } = useMemo(() => {
+    const byName = (a: { name: string }, b: { name: string }) =>
+      normalize(a.name).localeCompare(normalize(b.name));
+    const movies = Object.values(data.movies).sort(byName);
+    const actors = Object.values(data.actors).sort(byName);
+    const connectedMovies = new Set(
+      data.appearances.map(({ movieId }) => movieId),
+    );
+    const connectedActors = new Set(
+      data.appearances.map(({ actorId }) => actorId),
+    );
+    return {
+      movies,
+      actors,
+      emptyMovies: movies.filter(
+        (movie) => !connectedMovies.has(movie.id) && movie.diary?.length === 0,
+      ),
+      emptyActors: actors.filter((actor) => !connectedActors.has(actor.id)),
+    };
+  }, [data]);
 
   return (
     <div className="home">
@@ -51,14 +59,8 @@ export function Home() {
       <EntityList kind="movie" entities={movies} />
       <EntityList kind="actor" entities={actors} />
       <h1>Graveyard</h1>
-      <EntityList
-        kind="movie"
-        entities={filter({ id: isAnEmpty("movie") })(movies)}
-      />
-      <EntityList
-        kind="actor"
-        entities={filter({ id: isAnEmpty("actor") })(actors)}
-      />
+      <EntityList kind="movie" entities={emptyMovies} />
+      <EntityList kind="actor" entities={emptyActors} />
     </div>
   );
 }
@@ -70,10 +72,11 @@ interface EntityListProps {
 
 function EntityList({ kind, entities }: EntityListProps) {
   const [, navigate] = useLocation();
-  const [search, setSearch] = useState<string | undefined>(undefined);
+  const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isExpanded, setIsExpanded] = useState(true);
   const config = ENTITY_CONFIG[kind];
-  const contentId = `${kind}-list`;
+  const contentId = useId();
 
   const filtered = search
     ? entities.filter((e) => normalize(e.name).includes(normalize(search)))
@@ -105,14 +108,17 @@ function EntityList({ kind, entities }: EntityListProps) {
           className="list__search"
           placeholder={`Search ${config.noun.toLowerCase()}s…`}
           aria-label={`Search ${config.noun.toLowerCase()}s`}
-          value={search ?? ""}
-          onChange={(e) => setSearch(e.target.value)}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setVisibleCount(PAGE_SIZE);
+          }}
         />
         {entities.length === 0 ? (
           <p className="muted">No {config.noun.toLowerCase()}s yet.</p>
         ) : (
           <ul className="rows">
-            {filtered.map((e) => (
+            {filtered.slice(0, visibleCount).map((e) => (
               <li key={e.id} className="row">
                 <button
                   type="button"
@@ -132,6 +138,16 @@ function EntityList({ kind, entities }: EntityListProps) {
               </li>
             ))}
           </ul>
+        )}
+        {filtered.length > visibleCount && (
+          <button
+            type="button"
+            className="btn list__more"
+            aria-controls={contentId}
+            onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+          >
+            Show {Math.min(PAGE_SIZE, filtered.length - visibleCount)} more
+          </button>
         )}
       </div>
     </section>

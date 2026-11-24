@@ -33,9 +33,7 @@ export function App() {
           <Route path="/settings" component={Settings} />
           <Route path="/game/:view?" component={GameRoute} />
           <Route path="/open/movie" component={OpenMovie} />
-          <Route path="/movie/:id">
-            {(p) => <MovieForm id={p.id!} />}
-          </Route>
+          <Route path="/movie/:id">{(p) => <MovieForm id={p.id!} />}</Route>
           <Route path="/actor/:id">
             {(p) => (
               <EntityForm key={`actor:${p.id}`} kind="actor" id={p.id!} />
@@ -52,9 +50,10 @@ export function App() {
 
 function MovieForm({ id }: { id: Id }) {
   const search = useSearch();
-  const initialName = id === "new"
-    ? new URLSearchParams(search).get("title")?.trim() ?? ""
-    : "";
+  const initialName =
+    id === "new"
+      ? (new URLSearchParams(search).get("title")?.trim() ?? "")
+      : "";
   return (
     <EntityForm
       key={`movie:${id}:${initialName}`}
@@ -67,11 +66,12 @@ function MovieForm({ id }: { id: Id }) {
 
 function Header() {
   const [location, navigate] = useLocation();
-  if (location.startsWith("/game")) return null;
   const historyState = useHistoryState<{ movieLink?: boolean } | null>();
   const title = titleFor(location);
   const atRoot = location === "/";
   const entityRoute = entityRouteFor(location);
+
+  if (location.startsWith("/game")) return null;
 
   const removeSubject = () => {
     if (!entityRoute) return;

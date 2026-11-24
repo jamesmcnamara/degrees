@@ -1,3 +1,4 @@
+import { map } from "shades";
 import { Graph, normalizeName } from "./graph";
 import {
   entityKey,
@@ -215,9 +216,18 @@ export function hints(library: Graph, game: Graph, ref: EntityRef): string[] {
 }
 
 const connections = (graph: Graph): Discovery[] =>
-  graph.appearances.map(({ movieId, actorId }) => {
-    const movie = graph.movies[movieId]!.name;
-    const actor = graph.actors[actorId]!.name;
+  graph.appearances.flatMap(({ movieId, actorId }) => {
+    const movie = graph.movies[movieId]?.name;
+    const actor = graph.actors[actorId]?.name;
+    if (!movie || !actor) {
+      console.error("Skipping appearance due to missing movie or actor:", {
+        movieId,
+        actorId,
+        movie,
+        actor,
+      });
+      return [];
+    }
     return {
       key: JSON.stringify([normalizeName(movie), normalizeName(actor)]),
       movie,
@@ -226,7 +236,7 @@ const connections = (graph: Graph): Discovery[] =>
   });
 
 export function discoveries(game: Graph, library: Graph): Discovery[] {
-  const known = new Set(connections(library).map(({ key }) => key));
+  const known = new Set(map("key")(connections(library)));
   return [
     ...new Map(
       connections(game)
