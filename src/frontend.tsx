@@ -56,10 +56,10 @@ if ("serviceWorker" in navigator) {
     const precacheLoaded = () => {
       const ctrl = navigator.serviceWorker.controller;
       if (!ctrl) return;
-      const urls = [
-        location.href,
-        ...performance.getEntriesByType("resource").map((e) => e.name),
-      ].filter((u) => new URL(u, location.origin).origin === location.origin);
+      const urls = performance
+        .getEntriesByType("resource")
+        .map((e) => e.name)
+        .filter((u) => new URL(u, location.origin).origin === location.origin);
       ctrl.postMessage({ type: "cache-urls", urls });
     };
 

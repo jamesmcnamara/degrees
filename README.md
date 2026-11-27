@@ -32,6 +32,11 @@ Open `https://p0wd43vp2t.local:3001` on your phone. Replace the hostname in
 both commands with your computer's network name. The certificate must be
 trusted on your phone.
 
+The installed app always opens from its cache, even when this server is
+running. If the server is reachable, it downloads the new version in the
+background and uses it the next time you open the app or reload it. A new
+version is used only after every file downloads successfully.
+
 Bun's dev server rejects unconfigured hostnames to prevent DNS rebinding.
 With `DEV_HOST`, a development proxy listens on all IPv4 interfaces and accepts
 that hostname, localhost, and IP addresses. It forwards requests and hot-reload
