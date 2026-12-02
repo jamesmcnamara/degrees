@@ -64,6 +64,16 @@ computer's LAN IP address instead of a hostname.
   [`EntityForm`](src/components/EntityForm.tsx), configured per kind in
   [`src/lib/entityConfig.ts`](src/lib/entityConfig.ts). Adding a related entity
   auto-creates its node; tapping one jumps to its form.
+  [`RelatedEntries`](src/components/RelatedEntries.tsx) owns the chips and merge
+  confirmation; [dnd-kit](https://dndkit.com/) handles pointer, touch and keyboard
+  dragging without visible handles.
+  Drag a related entry onto another entry and confirm to combine
+  them across the library, keeping the drop target's name. Shared appearances
+  are deduplicated, and actor notes and movie diary entries are preserved
+  (conflicting text is joined with a blank line). Alternatively, right-click
+  or long-press an entry (or use Shift+F10), choose the target, and confirm.
+  For keyboard dragging, focus an entry, press Space, move with the arrow keys,
+  then press Space to drop or Escape to cancel. Enter still opens the entry.
   The build game reuses the same fields, without diary or actor notes.
   Focused text fields scroll into view without changing their internal scroll
   position; hiding the app cancels pending focus scrolling.

@@ -112,6 +112,96 @@ test("actor notes survive serialization and preserve earlier snapshots", () => {
   expect(graph.actors[actorId]?.notes).toBe("Changed");
 });
 
+test.each(["actor", "movie"] as const)(
+  "merging %s entries keeps the target and unions appearances across the graph",
+  (kind) => {
+    const graph = new Graph();
+    const source = graph.upsert(kind, "Source");
+    const target = graph.upsert(kind, "Target");
+    const unrelated = graph.upsert(kind, "Unrelated");
+    const relatedKind = kind === "movie" ? "actor" : "movie";
+    const shared = graph.upsert(relatedKind, "Shared");
+    const sourceOnly = graph.upsert(relatedKind, "Source only");
+    const targetOnly = graph.upsert(relatedKind, "Target only");
+    const link = (owner: Id, related: Id) =>
+      kind === "movie" ? graph.link(owner, related) : graph.link(related, owner);
+    link(source, shared);
+    link(source, sourceOnly);
+    link(target, shared);
+    link(target, targetOnly);
+    link(unrelated, sourceOnly);
+    const snapshot = graph.clone();
+
+    graph.merge(kind, source, target);
+
+    const collection = kind === "movie" ? graph.movies : graph.actors;
+    expect(collection[source]).toBeUndefined();
+    expect(collection[target]).toMatchObject({ id: target, name: "Target" });
+    expect(graph.relatedIds(kind, target).sort()).toEqual(
+      [shared, sourceOnly, targetOnly].sort(),
+    );
+    expect(graph.relatedIds(kind, unrelated)).toEqual([sourceOnly]);
+    expect(graph.appearances).toHaveLength(4);
+    expect(snapshot.relatedIds(kind, source)).toEqual([shared, sourceOnly]);
+    const restored = new Graph({ data: JSON.parse(graph.stringify()) });
+    expect(restored.toJSON()).toEqual(graph.toJSON());
+  },
+);
+
+test("actor merges preserve both notes without repeating identical text", () => {
+  const graph = new Graph();
+  const target = graph.upsert("actor", "Target");
+  const source = graph.upsert("actor", "Source");
+  graph.setActorNotes(target, "Target notes");
+  graph.setActorNotes(source, "Source notes");
+  graph.merge("actor", source, target);
+  expect(graph.actors[target]?.notes).toBe("Target notes\n\nSource notes");
+
+  const duplicate = graph.upsert("actor", "Duplicate");
+  graph.setActorNotes(duplicate, "Target notes\n\nSource notes");
+  graph.merge("actor", duplicate, target);
+  expect(graph.actors[target]?.notes).toBe("Target notes\n\nSource notes");
+
+  const empty = graph.upsert("actor", "Empty");
+  graph.merge("actor", target, empty);
+  expect(graph.actors[empty]?.notes).toBe("Target notes\n\nSource notes");
+});
+
+test("movie merges preserve diary dates and combine conflicting text", () => {
+  const graph = new Graph();
+  const target = graph.upsert("movie", "Target");
+  const source = graph.upsert("movie", "Source");
+  graph.setDiaryEntry(target, "2026-11-01", "Target entry");
+  graph.setDiaryEntry(target, "2026-11-02", "Same entry");
+  graph.setDiaryEntry(source, "2026-11-01", "Source entry");
+  graph.setDiaryEntry(source, "2026-11-02", "Same entry");
+  graph.setDiaryEntry(source, "2026-11-03", "Source only");
+  const snapshot = graph.clone();
+
+  graph.merge("movie", source, target);
+
+  expect(graph.movies[target]?.diary).toEqual([
+    { date: "2026-11-01", text: "Target entry\n\nSource entry" },
+    { date: "2026-11-02", text: "Same entry" },
+    { date: "2026-11-03", text: "Source only" },
+  ]);
+  expect(snapshot.movies[target]?.diary?.[0]?.text).toBe("Target entry");
+});
+
+test("merging an entry into itself is harmless and missing IDs do not mutate", () => {
+  const graph = new Graph();
+  const actor = graph.upsert("actor", "Actor");
+  const movie = graph.upsert("movie", "Movie");
+  graph.link(movie, actor);
+  const before = graph.stringify();
+
+  graph.merge("actor", actor, actor);
+  expect(graph.stringify()).toBe(before);
+  expect(() => graph.merge("actor", actor, movie)).toThrow("Both entries must exist");
+  expect(() => graph.merge("actor", "missing", actor)).toThrow("Both entries must exist");
+  expect(graph.stringify()).toBe(before);
+});
+
 test("clone returns an independent graph snapshot", () => {
   const graph = new Graph();
   const movieId = graph.upsert("movie", "Heat");

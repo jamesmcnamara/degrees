@@ -49,6 +49,16 @@ export const deleteEntity = (kind: EntityKind, id: Id): void => {
   state.delete(kind, id);
   set(state);
 };
+
+export const mergeEntities = (
+  kind: EntityKind,
+  sourceId: Id,
+  targetId: Id,
+): void => {
+  state.merge(kind, sourceId, targetId);
+  set(state);
+};
+
 export const linkAppearance = (movieId: Id, actorId: Id): void => {
   state.link(movieId, actorId);
   set(state);

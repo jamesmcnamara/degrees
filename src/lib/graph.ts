@@ -122,6 +122,49 @@ export class Graph {
     });
   }
 
+  merge(kind: EntityKind, sourceId: Id, targetId: Id) {
+    const key = kind === "movie" ? "movies" : "actors";
+    if (!this._data[key][sourceId] || !this._data[key][targetId]) {
+      throw new Error("Both entries must exist before merging.");
+    }
+    if (sourceId === targetId) return;
+
+    const linked = new Set(this.relatedIds(kind, targetId));
+    this._data = produce(this._data, (draft) => {
+      if (kind === "actor") {
+        const source = draft.actors[sourceId]!;
+        const target = draft.actors[targetId]!;
+        if (source.notes) {
+          target.notes = mergeText(target.notes ?? "", source.notes);
+        }
+      } else {
+        const source = draft.movies[sourceId]!;
+        const target = draft.movies[targetId]!;
+        const diary = target.diary ?? [];
+        source.diary?.forEach((entry) => {
+          const existing = diary.find(({ date }) => date === entry.date);
+          if (existing) existing.text = mergeText(existing.text, entry.text);
+          else diary.push({ ...entry });
+        });
+        target.diary = diary;
+      }
+      draft.appearances = draft.appearances.flatMap((appearance) => {
+        const ownerId = kind === "movie" ? appearance.movieId : appearance.actorId;
+        if (ownerId !== sourceId) return [appearance];
+        const relatedId = kind === "movie" ? appearance.actorId : appearance.movieId;
+        if (linked.has(relatedId)) return [];
+        linked.add(relatedId);
+        return [
+          {
+            ...appearance,
+            ...(kind === "movie" ? { movieId: targetId } : { actorId: targetId }),
+          },
+        ];
+      });
+      delete draft[key][sourceId];
+    });
+  }
+
   private hasAppearance = (movieId?: Id, actorId?: Id) =>
     some({ movieId, actorId })(this._data.appearances);
 
@@ -255,6 +298,9 @@ const normalizeDiary = (diary: DiaryEntry[] | undefined): DiaryEntry[] =>
           typeof entry?.date === "string" && typeof entry.text === "string",
       )
     : [];
+
+const mergeText = (target: string, source: string): string =>
+  !source || target === source ? target : !target ? source : `${target}\n\n${source}`;
 
 export const normalizeName = (s: string): string => s.trim().toLowerCase();
 

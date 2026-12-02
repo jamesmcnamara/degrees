@@ -9,6 +9,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Autocomplete } from "./Autocomplete";
 import { MovieDiaryEditor } from "./MovieDiaryEditor";
+import { RelatedEntries } from "./RelatedEntries";
 import type { EntityKind, Id } from "@/lib/types";
 import { otherKind } from "@/lib/types";
 import { ENTITY_CONFIG } from "@/lib/entityConfig";
@@ -16,6 +17,7 @@ import { localSource, type Suggestion } from "@/lib/suggestions";
 import * as store from "@/lib/store";
 import { useGraph } from "@/lib/store";
 import type { Graph } from "@/lib/graph";
+import { useAttempt } from "@/lib/useAttempt";
 
 interface EntityFormProps {
   kind: EntityKind;
@@ -37,6 +39,7 @@ export function EntityForm({ kind, id, initialName = "" }: EntityFormProps) {
   // The entity is created lazily on first link / first save.
   const [entityId, setEntityId] = useState<Id | null>(id === "new" ? null : id);
   const [name, setName] = useState(entity?.name ?? initialName);
+  const [mergeError, attemptMerge] = useAttempt();
 
   // Get or create this entities Id
   const ensureEntity = (): Id | null => {
@@ -86,8 +89,14 @@ export function EntityForm({ kind, id, initialName = "" }: EntityFormProps) {
       onAdd={addRelated}
       onRemove={removeRelated}
       onNavigate={(id) => navigate(relatedConfig.path(id))}
+      onMerge={(sourceId, targetId) =>
+        attemptMerge(() => store.mergeEntities(related, sourceId, targetId))
+      }
       autoFocus={id === "new"}
     >
+      {mergeError && (
+        <p className="field__error" role="alert">{mergeError}</p>
+      )}
       {kind === "actor" && (
         <label className="field actor-notes">
           <span className="field__label">Notes</span>
@@ -125,6 +134,7 @@ interface EntityFieldsProps {
   onAdd(suggestion: Suggestion): void | boolean;
   onRemove(id: Id): void;
   onNavigate(id: Id): void;
+  onMerge?(sourceId: Id, targetId: Id): boolean;
   autoFocus?: boolean;
   searchNotes?: boolean;
   children?: ReactNode;
@@ -140,6 +150,7 @@ export function EntityFields({
   onAdd,
   onRemove,
   onNavigate,
+  onMerge,
   autoFocus,
   searchNotes = true,
   children,
@@ -147,6 +158,10 @@ export function EntityFields({
   const config = ENTITY_CONFIG[kind];
   const related = otherKind(kind);
   const featured = id ? graph.relatedIds(kind, id) : [];
+  const relatedEntities = related === "movie" ? graph.movies : graph.actors;
+  const entries = featured
+    .map((id) => relatedEntities[id])
+    .filter((entity) => entity !== undefined);
   const excluded = useMemo(() => new Set(featured), [featured.join(",")]);
   const source = useMemo(
     () =>
@@ -180,39 +195,13 @@ export function EntityFields({
 
       <section className="related">
         <h2 className="related__heading">{config.relatedHeading}</h2>
-
-        {featured.length > 0 ? (
-          <ul className="chips">
-            {featured.map((relatedId) => {
-              const relatedEntity =
-                related === "movie"
-                  ? graph.movies[relatedId]
-                  : graph.actors[relatedId];
-              if (!relatedEntity) return null;
-              return (
-                <li key={relatedId} className="chip">
-                  <button
-                    type="button"
-                    className="chip__label"
-                    onClick={() => onNavigate(relatedId)}
-                  >
-                    {relatedEntity.name}
-                  </button>
-                  <button
-                    type="button"
-                    className="chip__remove"
-                    aria-label={`Remove ${relatedEntity.name}`}
-                    onClick={() => onRemove(relatedId)}
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="muted">Nothing here yet.</p>
-        )}
+        <RelatedEntries
+          entries={entries}
+          kind={related}
+          onNavigate={onNavigate}
+          onRemove={onRemove}
+          onMerge={onMerge}
+        />
 
         <Autocomplete
           source={source}
