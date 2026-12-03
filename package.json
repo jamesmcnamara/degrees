@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "DEV_HOST=p0wd43vp2t.local bun --hot src/index.ts",
     "cert": "bash scripts/gen-cert.sh",
-    "build": "bun build ./src/index.html --outdir=dist --sourcemap --target=browser --minify --define:process.env.NODE_ENV='\"production\"' --env='BUN_PUBLIC_*'",
+    "build": "rm -rf dist && bun build ./src/index.html --outdir=dist --public-path=/ --sourcemap --target=browser --minify --define:process.env.NODE_ENV='\"production\"' --env='BUN_PUBLIC_*' && cp src/sw.js src/manifest.json src/icon.svg src/icon-192.png src/icon-512.png dist/",
     "start": "NODE_ENV=production bun src/index.ts"
   },
   "dependencies": {
@@ -14,6 +14,7 @@
     "@dnd-kit/react": "^0.5.3",
     "canvas-confetti": "^1.9.4",
     "cytoscape": "^3.34.0",
+    "driver.js": "^1.14.0",
     "immer": "^11.1.17",
     "react": "^19",
     "react-dom": "^19",

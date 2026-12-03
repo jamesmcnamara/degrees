@@ -123,7 +123,7 @@ export function GameRoute() {
       </div>
       {game && (
         <>
-          <div className="game-panels" hidden={view !== "build"}>
+          <div className="game-panels" data-tour="game-panels" hidden={view !== "build"}>
             {([0, 1] as const).map((panel) => (
               <GamePanel
                 key={panel}

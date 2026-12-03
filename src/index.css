@@ -53,6 +53,87 @@ button {
   color: var(--muted);
 }
 
+.tour-help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.tour-help .field__error {
+  flex-basis: 100%;
+}
+
+.tour-help + .game .gamebar {
+  margin-top: 0;
+}
+
+.tour-popover.driver-popover {
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 1rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  overflow-wrap: anywhere;
+}
+
+.tour-popover .driver-popover-title {
+  padding-right: 1.25rem;
+}
+
+.tour-popover .driver-popover-progress-text,
+.tour-popover .driver-popover-close-btn {
+  color: var(--text);
+}
+
+.tour-popover .driver-popover-footer-btn {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--border);
+  border-radius: 6px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.tour-popover .driver-popover-next-btn {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.tour-popover .driver-popover-close-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.tour-popover button:hover {
+  filter: brightness(1.15);
+}
+
+.tour-popover button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tour-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--surface);
+}
+
+.tour-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--surface);
+}
+
+.tour-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--surface);
+}
+
+.tour-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--surface);
+}
+
 /* --- shell ------------------------------------------------------------- */
 
 .shell {

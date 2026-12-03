@@ -34,7 +34,7 @@ test("Home limits each list to 50 rows and preserves Graveyard membership", () =
         <Home />
       </Router>,
     );
-    const [library, graveyard] = html.split("<h1>Graveyard</h1>");
+    const [library, graveyard] = html.split('<h1 data-tour="graveyard">Graveyard</h1>');
     expect(html.match(/class="row"/g)).toHaveLength(200);
     expect(library).toContain("000 Watched movie");
     expect(library).toContain("001 Connected movie");

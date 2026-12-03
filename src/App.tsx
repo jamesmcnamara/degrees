@@ -8,6 +8,7 @@ import { Settings } from "./routes/Settings";
 import { GameRoute } from "./routes/Game";
 import { OpenMovie } from "./routes/OpenMovie";
 import { EntityForm } from "./components/EntityForm";
+import { Onboarding } from "./components/Onboarding";
 import { ENTITY_CONFIG } from "./lib/entityConfig";
 import * as store from "./lib/store";
 import { startAutoBackup } from "./lib/backup";
@@ -26,6 +27,7 @@ export function App() {
     >
       <Header />
       <main className="content">
+        <Onboarding />
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/diary" component={Diary} />
@@ -89,6 +91,7 @@ function Header() {
         <button
           type="button"
           className="appbar__back"
+          data-tour="back-btn"
           onClick={() => {
             if (historyState?.movieLink || history.length <= 1) {
               navigate("/", { replace: true });
@@ -143,7 +146,11 @@ interface EntityBarProps {
 
 const EntityBar = ({ noun, removeSubject }: EntityBarProps) => (
   <details className="appbar__menu">
-    <summary className="appbar__menu-toggle" aria-label="Open menu">
+    <summary
+      className="appbar__menu-toggle"
+      aria-label="Open menu"
+      data-tour="menu-toggle"
+    >
       ⋮
     </summary>
     <div className="appbar__menu-panel">
@@ -160,7 +167,7 @@ const EntityBar = ({ noun, removeSubject }: EntityBarProps) => (
 
 const DiaryBar = () => (
   <nav className="appbar__actions">
-    <Link href="/movie/new" className="appbar__action">
+    <Link href="/movie/new" className="appbar__action" data-tour="diary-add">
       Add New
     </Link>
   </nav>

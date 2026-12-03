@@ -33,7 +33,7 @@ export function GameBar({
         </Link>
       )}
       {inGame && (
-        <nav className="game-tabs" aria-label="Game views">
+        <nav className="game-tabs" aria-label="Game views" data-tour="game-tabs">
           {TABS.map(([tab, label]) => (
             <button
               key={tab}
@@ -57,7 +57,7 @@ function GameMenu({ onSave, onNewGame, onLeave }: MenuActions) {
     ["Leave game", onLeave],
   ] as const;
   return (
-    <details className="appbar__menu">
+    <details className="appbar__menu" data-tour="game-menu">
       <summary className="appbar__menu-toggle" aria-label="Game menu">
         ⋮
       </summary>

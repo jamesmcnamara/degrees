@@ -68,7 +68,7 @@ export function GraphView() {
 
   return (
     <div className="graph-view">
-      <div className="picker">
+      <div className="picker" data-tour="movie-picker">
         <MoviePicker
           label="Start"
           movieId={start}
@@ -107,18 +107,20 @@ export function GraphView() {
           onSelect={exclude}
         />
       )}
-      <EntityGraph
-        graph={activeGraph}
-        path={path}
-        endpoints={[start, end].filter((id): id is Id => id !== null)}
-        onSelectMovie={(id) => {
-          if (!start) {
-            setStart(id);
-          } else if (!end && id !== start) {
-            setEnd(id);
-          }
-        }}
-      />
+      <div data-tour="finder-graph">
+        <EntityGraph
+          graph={activeGraph}
+          path={path}
+          endpoints={[start, end].filter((id): id is Id => id !== null)}
+          onSelectMovie={(id) => {
+            if (!start) {
+              setStart(id);
+            } else if (!end && id !== start) {
+              setEnd(id);
+            }
+          }}
+        />
+      </div>
     </div>
   );
 }

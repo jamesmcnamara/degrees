@@ -37,12 +37,13 @@ export function Home() {
 
   return (
     <div className="home">
-      <Link href="/graph" className="cta">
+      <Link href="/graph" className="cta" data-tour="find-connection">
         🎬 Find a connection
       </Link>
       <Link
         href={game ? `/game/${game.view}` : "/game"}
         className="btn home-game"
+        data-tour="build-connection"
       >
         {game
           ? "Resume game"
@@ -58,7 +59,7 @@ export function Home() {
 
       <EntityList kind="movie" entities={movies} />
       <EntityList kind="actor" entities={actors} />
-      <h1>Graveyard</h1>
+      <h1 data-tour="graveyard">Graveyard</h1>
       <EntityList kind="movie" entities={emptyMovies} />
       <EntityList kind="actor" entities={emptyActors} />
     </div>
@@ -84,7 +85,7 @@ function EntityList({ kind, entities }: EntityListProps) {
 
   return (
     <section className="list">
-      <header className="list__header">
+      <header className="list__header" data-tour={`${kind}-list`}>
         <h2>
           <button
             type="button"

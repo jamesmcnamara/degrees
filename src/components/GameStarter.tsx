@@ -15,7 +15,7 @@ export function GameStarter({
   const [end, setEnd] = useState("");
   const [error, attempt] = useAttempt();
   return (
-    <div className="game-starter">
+    <div className="game-starter" data-tour="game-setup">
       <h1>Meet in the middle.</h1>
       <p className="muted">
         Choose two films. Build your way from either end using the actors and

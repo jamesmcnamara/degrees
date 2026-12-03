@@ -98,7 +98,7 @@ export function EntityForm({ kind, id, initialName = "" }: EntityFormProps) {
         <p className="field__error" role="alert">{mergeError}</p>
       )}
       {kind === "actor" && (
-        <label className="field actor-notes">
+        <label className="field actor-notes" data-tour="actor-notes">
           <span className="field__label">Notes</span>
           <textarea
             className="field__input actor-notes__input"
@@ -176,7 +176,7 @@ export function EntityFields({
 
   return (
     <div className="form">
-      <label className="field">
+      <label className="field" data-tour="entity-name">
         <span className="field__label">{config.nameLabel}</span>
         <input
           className="field__input"
@@ -193,7 +193,7 @@ export function EntityFields({
         />
       </label>
 
-      <section className="related">
+      <section className="related" data-tour="entity-related">
         <h2 className="related__heading">{config.relatedHeading}</h2>
         <RelatedEntries
           entries={entries}

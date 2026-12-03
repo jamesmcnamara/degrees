@@ -45,7 +45,43 @@ hostname itself, which can resolve to loopback on the development computer.
 Without it, the server listens on all IPv4 interfaces directly; use your
 computer's LAN IP address instead of a hostname.
 
+### Deploying to Vercel
+
+The app deploys as a static site, so no server is needed. `bun run build`
+writes the bundle, service worker, manifest, and icons to `dist/`, and
+[`vercel.json`](vercel.json) tells Vercel to install with Bun, serve `dist/`,
+and fall back to `index.html` for app routes. Import the repo in Vercel and keep
+the default settings; it picks those up automatically.
+
 ## How it works
+
+### Screen tours
+
+[Driver.js](https://driverjs.com/) shows a short, skippable tour on the first
+visit to each main screen. **Help** above the screen replays its tour. Closing
+or skipping a tour counts as seen, so it does not keep interrupting you.
+Tour preferences are local to this browser, separate from library data and
+backups. The library and styles are bundled with the app shell, not loaded
+from a CDN, so tours work offline too.
+
+Edit the titles, descriptions, and order in
+[`src/lib/tours.ts`](src/lib/tours.ts). Each step targets a `data-tour` attribute
+on a control or section; add that attribute to the JSX for new targets.
+Descriptions support trusted, developer-authored HTML. A step without an
+`element` shows a centered message, and missing targets are skipped (for
+example, controls not present in an empty screen).
+
+Each screen in `screens` has an ordered list of tours. Every visit to that
+screen plays the next tour you haven't seen yet, so a follow-up tour can pick
+up when someone comes back from another page. Once they're all seen, Help
+replays the last one. Moving between URLs on the same screen (like
+`/movie/new` becoming `/movie/<id>` after you type a title) doesn't count as a
+new visit and keeps a running tour open.
+`tourFor()` maps routes to tours; new and existing movies share one tour,
+as do actors, while each game view has its own. Change the version suffix in
+`tourStorageKey()` if you intentionally want everyone to see updated tours again.
+
+### Implementation
 
 - **Data model** — a bipartite graph: `movies`, `actors`, and `appearances`
   (an actor in a movie). See [`src/lib/types.ts`](src/lib/types.ts).

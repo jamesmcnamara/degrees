@@ -143,7 +143,7 @@ function SettingsPresenter({
 
   return (
     <div className="settings">
-      <section className="settings__section">
+      <section className="settings__section" data-tour="backup-config">
         <h2>Remote backup</h2>
         <p className="muted">
           Backs up your data to a private GitHub Gist so it survives losing this
@@ -182,7 +182,7 @@ function SettingsPresenter({
           />
         </label>
 
-        <div className="settings__actions">
+        <div className="settings__actions" data-tour="backup-actions">
           {!gistId && (
             <button
               type="button"

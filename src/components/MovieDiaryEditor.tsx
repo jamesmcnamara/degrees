@@ -74,7 +74,7 @@ export function MovieDiaryEditor({
   }
 
   return (
-    <section className="field diary-editor">
+    <section className="field diary-editor" data-tour="movie-diary">
       <div className="field__label diary-editor__label">
         <label htmlFor="diary-text">Diary ·</label>
         {isEditingDiaryDate ? (

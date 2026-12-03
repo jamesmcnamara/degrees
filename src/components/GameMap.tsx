@@ -16,7 +16,7 @@ export function GameMap({
     [game.graph, game.start, game.end],
   );
   return (
-    <div className="game-map">
+    <div className="game-map" data-tour="game-graph">
       <div className="game-result" role="status">
         <h1>{path ? "Connection found!" : "Two films. Find the thread."}</h1>
         <p className="muted">
