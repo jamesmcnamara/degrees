@@ -149,15 +149,19 @@ Browser Back and closing the app are not intercepted.
 ## Routes
 
 - `/` — home: movie & actor lists, add buttons
-- `/movie/:id`, `/movie/new` — movie form
+- `/movie/:id`, `/movie/new` — movie form, with an optional TV checkbox
 - `/open/movie?title=<URL-encoded title>` — cross-app movie link
 - `/actor/:id`, `/actor/new` — actor form
-- `/diary` — all movie diary entries, newest first
-- `/graph` — the connection game
+- `/diary` — diary entries, newest first; filter by text and title type
+- `/play` (also `/graph`) — connection finder; filter titles and paths by type
 - `/game` — choose two films or replace/resume a saved build game
 - `/game/build` — two-panel connection building
 - `/game/graph` — current game graph and highlighted route
 - `/settings` — configure remote Gist backup, trigger manual backup/restore
+
+The Diary and Play filters show both movies and TV by default. Titles not
+marked as TV count as movies, including titles saved before the TV checkbox
+was added.
 
 ### Cross-app movie links
 

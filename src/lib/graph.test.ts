@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Graph } from "./graph";
+import { matchesMovieFilter, type MovieFilter } from "./movieFilter";
 import type { Id } from "./types";
 
 /** Build a small graph and return helpers to resolve ids by name. */
@@ -79,6 +80,57 @@ test("setDiaryEntry creates and updates one entry per movie and date", () => {
   expect(graph.movies[movieId]?.diary).toEqual([
     { date: "2026-07-28", text: "Still great" },
   ]);
+});
+
+test("TV flags survive serialization, and unmarked titles filter as movies", () => {
+  const graph = new Graph();
+  const tv = graph.upsert("movie", "TV show");
+  const film = graph.upsert("movie", "Film");
+  const legacy = graph.upsert("movie", "Unmarked");
+  graph.setMovieTv(tv, true);
+  graph.setMovieTv(film, true);
+  graph.setMovieTv(film, false);
+
+  const restored = new Graph({ data: JSON.parse(graph.stringify()) });
+  expect(restored.movies[film]?.tv).toBe(false);
+  expect(restored.movies[legacy]?.tv).toBeUndefined();
+  const filteredIds = (filter: MovieFilter) =>
+    Object.values(restored.movies)
+      .filter((movie) => matchesMovieFilter(movie, filter))
+      .map(({ id }) => id);
+  expect(filteredIds("all")).toEqual([tv, film, legacy]);
+  expect(filteredIds("tv")).toEqual([tv]);
+  expect(filteredIds("movies")).toEqual([film, legacy]);
+});
+
+test("filtering Play excludes other title types from connecting paths", () => {
+  const { get, ids, link } = buildFixture();
+  const graph = get();
+  graph.setMovieTv(ids.B!, true);
+  link("B", "TV only");
+
+  const movies = graph.filterMovies("movies");
+  const tv = graph.filterMovies("tv");
+  expect(movies.shortestPath(ids.A!, ids.C!)).toBeNull();
+  expect(movies.actors[ids["TV only"]!]).toBeUndefined();
+  expect(Object.keys(tv.movies)).toEqual([ids.B!]);
+  expect(tv.appearances.every(({ movieId }) => movieId === ids.B)).toBe(true);
+  expect(graph.filterMovies("all").shortestPath(ids.A!, ids.C!)?.movies)
+    .toEqual([ids.A, ids.B, ids.C]);
+});
+
+test("movie merges keep TV status unless the target already has one", () => {
+  const graph = new Graph();
+  const tv = graph.upsert("movie", "Show");
+  const unmarked = graph.upsert("movie", "Unmarked");
+  const film = graph.upsert("movie", "Film");
+  graph.setMovieTv(tv, true);
+  graph.setMovieTv(film, false);
+
+  graph.merge("movie", tv, unmarked);
+  expect(graph.movies[unmarked]?.tv).toBe(true);
+  graph.merge("movie", unmarked, film);
+  expect(graph.movies[film]?.tv).toBe(false);
 });
 
 test("actor notes can be added, edited, and cleared", () => {

@@ -26,6 +26,7 @@ export interface DiaryEntry {
 
 export interface Movie extends Entity {
   diary?: DiaryEntry[];
+  tv?: boolean;
 }
 
 export interface Actor extends Entity {

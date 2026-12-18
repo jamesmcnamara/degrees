@@ -40,6 +40,7 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -362,6 +363,35 @@ button {
 
 .field__input:disabled {
   opacity: 0.6;
+}
+
+.field--with-accessory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.5rem;
+}
+
+.field--with-accessory > .field__label {
+  grid-column: 1 / -1;
+}
+
+.movie-tv {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.movie-tv:has(input:enabled):is(:hover, :focus-within) {
+  border-color: var(--accent);
+}
+
+.movie-tv input {
+  accent-color: var(--accent);
 }
 
 .diary-editor {

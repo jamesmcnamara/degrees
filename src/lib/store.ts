@@ -81,6 +81,11 @@ export const setActorNotes = (actorId: Id, notes: string): void => {
   set(state);
 };
 
+export const setMovieTv = (movieId: Id, tv: boolean): void => {
+  state.setMovieTv(movieId, tv);
+  set(state);
+};
+
 export const setDiaryEntry = (
   movieId: Id,
   date: string,

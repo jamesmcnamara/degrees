@@ -5,7 +5,7 @@
  * tapping one navigates to its form.
  */
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Autocomplete } from "./Autocomplete";
 import { MovieDiaryEditor } from "./MovieDiaryEditor";
@@ -93,9 +93,36 @@ export function EntityForm({ kind, id, initialName = "" }: EntityFormProps) {
         attemptMerge(() => store.mergeEntities(related, sourceId, targetId))
       }
       autoFocus={id === "new"}
+      nameAccessory={
+        kind === "movie" && (
+          <label
+            className="movie-tv"
+            onPointerDown={(event) => {
+              if (id !== "new" || event.button !== 0 || !name.trim()) return;
+              // Keep focus in the row so the title doesn't save before the checkbox toggles.
+              event.preventDefault();
+              event.currentTarget.control?.focus();
+            }}
+          >
+            <span>TV</span>
+            <input
+              type="checkbox"
+              checked={entityId ? graph.movies[entityId]?.tv === true : false}
+              disabled={!name.trim()}
+              onChange={(event) => {
+                const tv = event.target.checked;
+                const movieId = ensureEntity();
+                if (movieId) store.setMovieTv(movieId, tv);
+              }}
+            />
+          </label>
+        )
+      }
     >
       {mergeError && (
-        <p className="field__error" role="alert">{mergeError}</p>
+        <p className="field__error" role="alert">
+          {mergeError}
+        </p>
       )}
       {kind === "actor" && (
         <label className="field actor-notes">
@@ -137,6 +164,7 @@ interface EntityFieldsProps {
   onMerge?(sourceId: Id, targetId: Id): boolean;
   autoFocus?: boolean;
   searchNotes?: boolean;
+  nameAccessory?: ReactNode;
   children?: ReactNode;
 }
 
@@ -153,8 +181,10 @@ export function EntityFields({
   onMerge,
   autoFocus,
   searchNotes = true,
+  nameAccessory,
   children,
 }: EntityFieldsProps) {
+  const nameId = useId();
   const config = ENTITY_CONFIG[kind];
   const related = otherKind(kind);
   const featured = id ? graph.relatedIds(kind, id) : [];
@@ -176,22 +206,29 @@ export function EntityFields({
 
   return (
     <div className="form">
-      <label className="field">
-        <span className="field__label">{config.nameLabel}</span>
+      <div
+        className={nameAccessory ? "field field--with-accessory" : "field"}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) onNameBlur();
+        }}
+      >
+        <label className="field__label" htmlFor={nameId}>
+          {config.nameLabel}
+        </label>
         <input
+          id={nameId}
           className="field__input"
           value={name}
           placeholder={config.nameLabel}
-          aria-label={config.nameLabel}
           onChange={(e) => onNameChange(e.target.value)}
-          onBlur={onNameBlur}
           autoCapitalize="words"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           autoFocus={autoFocus}
         />
-      </label>
+        {nameAccessory}
+      </div>
 
       <section className="related">
         <h2 className="related__heading">{config.relatedHeading}</h2>

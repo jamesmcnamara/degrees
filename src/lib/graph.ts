@@ -8,6 +8,7 @@
 import { produce } from "immer";
 import { filter, map, not, some } from "shades";
 import { newId } from "./id";
+import { matchesMovieFilter, type MovieFilter } from "./movieFilter";
 import type {
   Actor,
   Appearance,
@@ -140,6 +141,9 @@ export class Graph {
       } else {
         const source = draft.movies[sourceId]!;
         const target = draft.movies[targetId]!;
+        if (target.tv === undefined && source.tv !== undefined) {
+          target.tv = source.tv;
+        }
         const diary = target.diary ?? [];
         source.diary?.forEach((entry) => {
           const existing = diary.find(({ date }) => date === entry.date);
@@ -198,6 +202,14 @@ export class Graph {
     });
   }
 
+  setMovieTv(movieId: Id, tv: boolean) {
+    this._data = produce(this._data, (draft) => {
+      const movie = draft.movies[movieId];
+      if (!movie) throw new Error("Movie not found.");
+      movie.tv = tv;
+    });
+  }
+
   setDiaryEntry(movieId: Id, date: string, text: string) {
     this._data = produce(this._data, (draft) => {
       const movie = draft.movies[movieId];
@@ -219,6 +231,24 @@ export class Graph {
     kind === "movie"
       ? map("actorId")(filter({ movieId: id })(this._data.appearances))
       : map("movieId")(filter({ actorId: id })(this._data.appearances));
+
+  filterMovies(movieFilter: MovieFilter): Graph {
+    if (movieFilter === "all") return this;
+
+    const movies = Object.fromEntries(
+      Object.entries(this.movies).filter(([, movie]) =>
+        matchesMovieFilter(movie, movieFilter),
+      ),
+    );
+    const appearances = this.appearances.filter(({ movieId }) =>
+      Object.hasOwn(movies, movieId),
+    );
+    const actorIds = new Set(appearances.map(({ actorId }) => actorId));
+    const actors = Object.fromEntries(
+      Object.entries(this.actors).filter(([id]) => actorIds.has(id)),
+    );
+    return new Graph({ data: { movies, actors, appearances }, isCloning: true });
+  }
 
   /** Build movie-vs-movie edges (one per pair, listing every shared actor). */
   movieProjection = (): ProjectionEdge[] => {

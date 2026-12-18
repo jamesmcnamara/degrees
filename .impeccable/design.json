@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T23:00:00Z",
+  "title": "Design System: Six Degrees",
+  "extensions": {
+    "shadows": [
+      { "name": "menu", "value": "0 0.75rem 2rem rgb(0 0 0 / 35%)", "purpose": "Separate the floating menu from its background." },
+      { "name": "suggestions", "value": "0 8px 24px rgba(0, 0, 0, 0.4)", "purpose": "Separate autocomplete suggestions from the form." }
+    ],
+    "breakpoints": [{ "name": "game-panels", "value": "42rem" }]
+  },
+  "components": [
+    { "name": "Button", "kind": "button", "description": "Slated, bordered secondary action.", "html": "<button class=\"ds-button\">Add</button>", "css": ".ds-button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:.5rem .85rem}.ds-button:hover,.ds-button:focus-visible{border-color:var(--accent)}" },
+    { "name": "Text field", "kind": "input", "description": "Slate input with an ice-blue focus border.", "html": "<input class=\"ds-field\" aria-label=\"Title\" placeholder=\"Title\">", "css": ".ds-field{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.8rem 1rem}.ds-field:focus{border-color:var(--accent);outline:none}" },
+    { "name": "App bar", "kind": "nav", "description": "Slate navigation with left title and right action.", "html": "<nav class=\"ds-bar\"><strong>Six Degrees</strong><a href=\"/diary\">Diary</a></nav>", "css": ".ds-bar{display:flex;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;background:var(--surface);border-bottom:1px solid var(--border);color:var(--text)}.ds-bar a{color:inherit}.ds-bar a:hover,.ds-bar a:focus-visible{color:var(--accent)}" },
+    { "name": "Title chip", "kind": "chip", "description": "Pill-shaped title control.", "html": "<button class=\"ds-chip\">Title</button>", "css": ".ds-chip{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:.3rem .65rem}.ds-chip:hover,.ds-chip:focus-visible{border-color:var(--accent)}" },
+    { "name": "Diary entry", "kind": "card", "description": "A flat slate panel for viewing notes.", "html": "<article class=\"ds-diary\"><strong>Title</strong><p>Viewing notes</p></article>", "css": ".ds-diary{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1rem}" }
+  ],
+  "narrative": {
+    "northStar": "A quiet film notebook",
+    "overview": "Keep the diary and graph easy to scan. Controls are plain and practical, with dark slate surfaces and sparse accents that help distinguish actions and graph states.",
+    "dos": ["Do use the existing slate, border, and accent tokens."],
+    "donts": ["Don't add shadows to persistent panels just to separate them."]
+  }
+}

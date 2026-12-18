@@ -15,12 +15,15 @@ import { useGraph } from "@/lib/store";
 import { Autocomplete } from "@/components/Autocomplete";
 import { ConnectionResult } from "@/components/ConnectionResult";
 import { EntityGraph } from "@/components/EntityGraph";
+import { MovieFilterSelect } from "@/components/MovieFilterSelect";
 import type { Graph } from "@/lib/graph";
+import { matchesMovieFilter, type MovieFilter } from "@/lib/movieFilter";
 
 export function GraphView() {
   const graph = useGraph();
-  const [start, setStart] = useState<Id | null>(null);
-  const [end, setEnd] = useState<Id | null>(null);
+  const [startId, setStart] = useState<Id | null>(null);
+  const [endId, setEnd] = useState<Id | null>(null);
+  const [movieFilter, setMovieFilter] = useState<MovieFilter>("all");
 
   // A local, working copy of the graph with movies excluded by the user
   // while exploring alternate routes. `null` means no exclusions yet — the
@@ -29,7 +32,21 @@ export function GraphView() {
 
   // Drop any local exclusions if the underlying graph changes (e.g. edits
   // made elsewhere), so we never operate on stale data.
-  const activeGraph = workingGraph ?? graph;
+  const baseGraph = workingGraph ?? graph;
+  const activeGraph = useMemo(
+    () => baseGraph.filterMovies(movieFilter),
+    [baseGraph, movieFilter],
+  );
+  const start = startId && activeGraph.movies[startId] ? startId : null;
+  const end = endId && activeGraph.movies[endId] ? endId : null;
+
+  const changeMovieFilter = (next: MovieFilter) => {
+    const startMovie = startId ? baseGraph.movies[startId] : undefined;
+    const endMovie = endId ? baseGraph.movies[endId] : undefined;
+    if (startMovie && !matchesMovieFilter(startMovie, next)) setStart(null);
+    if (endMovie && !matchesMovieFilter(endMovie, next)) setEnd(null);
+    setMovieFilter(next);
+  };
 
   const startSource = useMemo(
     () =>
@@ -61,13 +78,14 @@ export function GraphView() {
   };
 
   const exclude = (dropper: EntityRef) => {
-    const next = activeGraph.clone();
+    const next = baseGraph.clone();
     next.delete(dropper.kind, dropper.id);
     setWorkingGraph(next);
   };
 
   return (
     <div className="graph-view">
+      <MovieFilterSelect value={movieFilter} onChange={changeMovieFilter} />
       <div className="picker">
         <MoviePicker
           label="Start"
@@ -107,18 +125,22 @@ export function GraphView() {
           onSelect={exclude}
         />
       )}
-      <EntityGraph
-        graph={activeGraph}
-        path={path}
-        endpoints={[start, end].filter((id): id is Id => id !== null)}
-        onSelectMovie={(id) => {
-          if (!start) {
-            setStart(id);
-          } else if (!end && id !== start) {
-            setEnd(id);
-          }
-        }}
-      />
+      {Object.keys(activeGraph.movies).length > 0 ? (
+        <EntityGraph
+          graph={activeGraph}
+          path={path}
+          endpoints={[start, end].filter((id): id is Id => id !== null)}
+          onSelectMovie={(id) => {
+            if (!start && id !== end) {
+              setStart(id);
+            } else if (start && !end && id !== start) {
+              setEnd(id);
+            }
+          }}
+        />
+      ) : (
+        <p className="muted">No titles match this filter.</p>
+      )}
     </div>
   );
 }
